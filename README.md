@@ -1,0 +1,166 @@
+# 🚀 TaskAI — Gestor de tareas con IA
+
+[![Recordatorios por correo](https://github.com/Sebas640/taskai/actions/workflows/recordatorios.yml/badge.svg)](https://github.com/Sebas640/taskai/actions/workflows/recordatorios.yml)
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.139-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18%20(Neon)-4169E1?logo=postgresql&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google-Gemini-8E75B2?logo=googlegemini&logoColor=white)
+
+Escribe tus pendientes **como hablas** —*"El próximo lunes en 15 días tengo examen de cálculo"*— y
+TaskAI los convierte en tareas organizadas: título limpio, categoría, prioridad, **fecha exacta** y un
+consejo de productividad generado por IA. Antes de cada fecha límite te llega un **recordatorio por
+correo**, aunque tu ordenador esté apagado.
+
+![Página de inicio de TaskAI](docs/capturas/landing.jpg)
+
+## ✨ Qué hace
+
+- **Lenguaje natural → tarea estructurada.** Gemini extrae título, categoría y prioridad del texto libre.
+- **Fechas en español, bien calculadas.** "mañana", "el próximo viernes", "en dos semanas",
+  "el primer lunes de octubre", "5 de noviembre"… resueltas con reglas exactas (ver
+  [decisiones técnicas](#-decisiones-técnicas-destacadas)).
+- **Consejo de la IA** personalizado para cada tarea.
+- **Recordatorios por correo** el día anterior y el mismo día de cada tarea, una sola vez cada uno.
+- **Cuentas de usuario** con registro, inicio de sesión (JWT) y tareas privadas por usuario.
+- **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio.
+
+## 📸 Capturas
+
+**Panel de tareas** — prioridades por color, tareas completadas, consejo de la IA en cada tarjeta:
+
+![Panel de tareas](docs/capturas/panel.png)
+
+| Versión móvil | Recordatorio por correo |
+|:---:|:---:|
+| <img src="docs/capturas/panel-movil.png" alt="Panel en móvil" width="300"> | <img src="docs/capturas/correo.png" alt="Correo de recordatorio" width="420"> |
+
+**Landing** — tarjetas que giran en 3D al pasar el ratón (con sonido de página opcional):
+
+![Tarjetas de características](docs/capturas/landing-tarjetas.png)
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    U["👤 Usuario"] -->|escribe una tarea| FE["Frontend<br/>Angular 21"]
+    FE -->|HTTP + JWT| BE["Backend<br/>FastAPI"]
+    BE -->|1. calcula la fecha| DR["date_resolver<br/>(reglas en Python)"]
+    BE -->|2. estructura el texto| GEM["Google Gemini<br/>con modelos de respaldo"]
+    BE -->|3. guarda| DB[("PostgreSQL<br/>Neon")]
+
+    CRON["⏰ cron-job.org<br/>cada hora"] -->|lanza| GHA["GitHub Actions<br/>enviar_recordatorios.py"]
+    GHA -->|tareas que vencen hoy o mañana| DB
+    GHA -->|envía| SMTP["Gmail SMTP"]
+    SMTP -->|📧 recordatorio| U
+```
+
+La aplicación y los recordatorios están desacoplados: los recordatorios leen directamente la base de
+datos en la nube y se ejecutan en los servidores de GitHub, así que **funcionan con el PC apagado**.
+
+## 🧠 Decisiones técnicas destacadas
+
+**Las fechas no las calcula la IA.** Los modelos de lenguaje fallan en aritmética de calendario: Gemini
+convertía *"el próximo lunes"* en el lunes ya pasado de la semana en curso. Ahora
+[`date_resolver.py`](backend/date_resolver.py) resuelve en Python las expresiones habituales con
+reglas deterministas (cubiertas por tests) **antes** de llamar a Gemini, y le pasa la fecha ya
+calculada para que el consejo sea coherente. Solo los casos que no cubren las reglas los decide la IA,
+y aun así con un calendario de consulta en lugar de hacer cuentas. Criterio: *una regla equivocada es
+peor que ninguna regla*, así que las expresiones ambiguas se dejan a la IA a propósito.
+
+**Resiliencia frente a la API de Gemini.** El plan gratuito devuelve con frecuencia *503 (saturado)*
+y *429 (cuota agotada)*. El backend prueba en orden varios modelos —cada uno tiene su propia cuota—,
+limita los reintentos para que el cambio de modelo sea rápido y, si todo falla, devuelve un mensaje
+comprensible en lugar de un error genérico.
+
+**Recordatorios sin servidor propio.** Un flujo de GitHub Actions consulta Neon y envía los correos
+desde Gmail. El programador de GitHub resultó poco fiable (llegó a ejecutar solo el **23 %** de las
+veces), así que lo dispara **cron-job.org** mediante la API de GitHub: **100 % de ejecuciones y 0 min
+de retraso** medidos ([`medir_puntualidad.py`](automation/medir_puntualidad.py)). Cada aviso se marca
+al enviarse, por lo que nunca se duplica aunque coincidan dos disparadores.
+
+**Detalles que importan:** la consulta fija la zona horaria de Bogotá (Neon trabaja en UTC y, sin
+ello, desde las 19:00 "hoy" ya sería "mañana"); el texto del usuario y de la IA se escapa antes de
+insertarlo en el HTML del correo; los correos se enmascaran en los registros públicos de Actions; y la
+configuración sensible vive solo en variables de entorno, nunca en el código.
+
+## 🛠️ Tecnologías
+
+| Capa | Tecnologías |
+|---|---|
+| Frontend | Angular 21 (standalone, *zoneless*, signals), SCSS con tokens de diseño, Web Audio API |
+| Backend | Python, FastAPI, SQLAlchemy 2, Pydantic, JWT (python-jose), bcrypt |
+| IA | Google Gemini (`google-genai`) con salida JSON estructurada por esquema |
+| Datos | PostgreSQL 18 en [Neon](https://neon.com) |
+| Automatización | GitHub Actions, cron-job.org, Gmail SMTP |
+
+## ▶️ Ejecutarlo en local
+
+**Requisitos:** Python 3.12+, Node.js 20.19+ (o 22.12+), una base de datos PostgreSQL (local o
+[Neon](https://neon.com), gratis) y una [API key de Gemini](https://aistudio.google.com/apikey) (gratis).
+
+```bash
+# 1. Backend
+python -m venv .venv
+.venv/Scripts/pip install -r backend/requirements.txt     # en Linux/macOS: .venv/bin/pip
+cp backend/.env.example backend/.env                      # y rellena las tres variables
+cd backend && ../.venv/Scripts/python -m uvicorn main:app --reload
+```
+
+```bash
+# 2. Frontend (en otra terminal)
+cd frontend
+npm install
+npm start          # http://localhost:4200
+```
+
+Las tablas se crean solas al arrancar el backend. La documentación interactiva de la API queda en
+<http://localhost:8000/docs>. Para activar los recordatorios en tu propia copia, sigue
+[`automation/LEEME.md`](automation/LEEME.md).
+
+## 🧪 Tests
+
+```bash
+cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback -v   # 21 tests
+.venv/Scripts/python -m unittest discover -s automation -v                                     # 8 tests
+```
+
+Los tests de la IA simulan las respuestas de la API, así que no consumen cuota, pero necesitan
+`backend/.env` porque cargan la aplicación completa. Los del script de recordatorios no necesitan
+red ni configuración, y GitHub Actions los ejecuta antes de cada envío.
+
+## 📁 Estructura
+
+```
+├── backend/                 API FastAPI
+│   ├── main.py              Endpoints, llamada a Gemini con modelos de respaldo
+│   ├── date_resolver.py     Fechas relativas en español → fecha exacta
+│   ├── auth.py · database.py · schemas.py
+│   └── migrations/          SQL manual para bases ya existentes
+├── frontend/                Aplicación Angular 21
+│   └── src/app/             Componentes, servicios (auth, tareas, notificaciones, sonido)
+├── automation/              Recordatorios por correo (script, consulta SQL, plantilla, tests)
+├── .github/workflows/       Flujo programado de recordatorios
+└── docs/capturas/           Imágenes de este README
+```
+
+## 🗺️ Estado y próximos pasos
+
+Proyecto personal de portafolio, en desarrollo activo.
+
+- [x] Creación de tareas con IA y fechas en lenguaje natural
+- [x] Recordatorios por correo automatizados en la nube
+- [x] Interfaz responsive con tema oscuro
+- [ ] Publicar el backend y el frontend (hoy se ejecutan en local; la base de datos y los recordatorios ya están en la nube)
+- [ ] Editar tareas desde la interfaz (el endpoint ya existe)
+- [ ] Gestión de sesión caducada en el frontend
+- [ ] Integración continua para todos los tests
+
+## 🙏 Créditos
+
+- Fotografías de las tarjetas: [Unsplash](https://unsplash.com) (los ID de cada foto están en
+  [`landing.html`](frontend/src/app/components/landing/landing.html)).
+- Sonido de página: *"Turn a Page"* de **CreatorsHome** en [Pixabay](https://pixabay.com/sound-effects/film-special-effects-turn-a-page-336933/) (Pixabay Content License).
+
+---
+
+Desarrollado por **Sebastian Zapata** · [@Sebas640](https://github.com/Sebas640)
