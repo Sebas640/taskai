@@ -1,5 +1,6 @@
 # 🚀 TaskAI — Gestor de tareas con IA
 
+[![Tests](https://github.com/Sebas640/taskai/actions/workflows/ci.yml/badge.svg)](https://github.com/Sebas640/taskai/actions/workflows/ci.yml)
 [![Recordatorios por correo](https://github.com/Sebas640/taskai/actions/workflows/recordatorios.yml/badge.svg)](https://github.com/Sebas640/taskai/actions/workflows/recordatorios.yml)
 ![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.139-009688?logo=fastapi&logoColor=white)
@@ -145,9 +146,10 @@ cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini
 cd frontend && npx ng test --watch=false                                                       # 18 tests (Vitest)
 ```
 
-Los tests de la IA simulan las respuestas de la API, así que no consumen cuota, pero necesitan
-`backend/.env` porque cargan la aplicación completa. Los del script de recordatorios no necesitan
-red ni configuración, y GitHub Actions los ejecuta antes de cada envío.
+Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
+no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
+se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
+los 65 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -174,7 +176,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [ ] Integración continua para todos los tests
+- [x] Integración continua: los 65 tests en cada push, y el backend solo se despliega si pasan
 
 ## 🙏 Créditos
 

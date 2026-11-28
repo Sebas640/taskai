@@ -47,6 +47,15 @@ Backend tests (stdlib `unittest`, no pytest installed), from `backend/`:
 ../.venv/Scripts/python -m unittest test_date_resolver -v
 ```
 
+CI is `.github/workflows/ci.yml`. It runs on every push and PR:
+- a backend job with Python 3.12 that runs the backend and automation tests against dummy env
+  vars, so no secrets are involved;
+- a frontend job with Node 22 that runs `ng test` and `npm run build`.
+
+`render.yaml` sets `autoDeployTrigger: checksPass`, so Render deploys only commits whose GitHub
+checks all pass. It never deploys a commit with zero checks, so do not add path filters to `ci.yml`.
+Cloudflare Pages has no such gate: it builds every push.
+
 Requires `backend/.env` with `GEMINI_API_KEY`, `DATABASE_URL` (Neon) and `SECRET_KEY`; the
 template is `backend/.env.example`. Tables are auto-created on startup.
 

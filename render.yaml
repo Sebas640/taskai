@@ -1,5 +1,6 @@
 # Despliegue del backend en Render (Blueprint). Render lo lee al crear el servicio desde
-# Dashboard > New > Blueprint, y redepliega solo con cada push a main.
+# Dashboard > New > Blueprint, y redepliega con cada push a main una vez que los tests
+# (.github/workflows/ci.yml) terminan en verde.
 services:
   - type: web
     name: taskai-api
@@ -11,6 +12,8 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /
+    # Solo despliega si los checks de GitHub del commit pasan; si alguno falla, sigue la versión anterior.
+    autoDeployTrigger: checksPass
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
