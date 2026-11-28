@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { UserRegister, AuthResponse } from '../models/auth';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -10,7 +11,7 @@ import { UserRegister, AuthResponse } from '../models/auth';
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
-  private apiUrl = 'http://127.0.0.1:8000/api'; // Ajusta la URL de tu servidor Uvicorn
+  private apiUrl = environment.apiUrl;
 
   register(userData: UserRegister): Observable<any> {
     return this.http.post(`${this.apiUrl}/auth/register`, userData);

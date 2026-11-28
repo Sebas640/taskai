@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ToastType = 'success' | 'error';
+export type ToastType = 'success' | 'error' | 'info';
 
 export interface ToastMessage {
   text: string;
@@ -31,13 +31,25 @@ export class NotificationService {
     this.show(text, 'error');
   }
 
-  show(text: string, type: ToastType = 'success'): void {
-    this.clearTimer();
-    this._current.set({ text, type });
-    this.timeoutId = setTimeout(() => this.dismiss(), NotificationService.DURATION_MS);
+  /** Aviso informativo. Con sticky = true no se oculta solo: lo cierra quien lo abrió (dismiss). */
+  info(text: string, sticky = false): void {
+    this.show(text, 'info', sticky ? null : NotificationService.DURATION_MS);
   }
 
-  dismiss(): void {
+  show(text: string, type: ToastType = 'success', durationMs: number | null = NotificationService.DURATION_MS): void {
+    this.clearTimer();
+    this._current.set({ text, type });
+    if (durationMs !== null) {
+      this.timeoutId = setTimeout(() => this.dismiss(), durationMs);
+    }
+  }
+
+  /**
+   * Cierra el aviso visible. Con onlyText, solo si sigue siendo ese aviso: así quien cierra un aviso
+   * propio (p. ej. "servidor despertando") no borra otro más reciente (p. ej. un error).
+   */
+  dismiss(onlyText?: string): void {
+    if (onlyText !== undefined && this._current()?.text !== onlyText) return;
     this.clearTimer();
     this._current.set(null);
   }

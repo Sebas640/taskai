@@ -22,6 +22,10 @@
     background: linear-gradient(135deg, v.$danger, v.$danger-dark);
   }
 
+  &.info {
+    background: linear-gradient(135deg, v.$blue, v.$blue-dark);
+  }
+
   .toast-text {
     flex: 1;
   }

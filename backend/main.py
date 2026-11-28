@@ -26,12 +26,12 @@ app = FastAPI(
     description="Backend funcional aislado con persistencia tradicional y extracción mediante Gemini AI"
 )
 
-# Orígenes permitidos (la URL local de tu futuro proyecto en Angular)
-origins = [
-    "http://localhost:4200",
-]
+# Orígenes (dominios del frontend) que pueden llamar a la API. En producción se definen con la
+# variable ALLOWED_ORIGINS, separados por comas; sin ella, solo el servidor de desarrollo de Angular.
+# "or" (y no un valor por defecto de getenv): una variable presente pero vacía también cae al valor local.
+origins = [o.strip().rstrip("/") for o in
+           (os.getenv("ALLOWED_ORIGINS") or "http://localhost:4200").split(",") if o.strip()]
 
-# Habilitamos CORS de forma abierta para no tener bloqueos futuros con Angular
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -118,7 +118,8 @@ def generate_with_fallback(contents: str, config: types.GenerateContentConfig):
 
 @app.get("/", tags=["Sistema"])
 def health_check():
-    return {"status": "online", "backend": "PostgreSQL + Gemini 2.5 unificados"}
+    # Lo usan Render (healthCheckPath) y el "despertador" del frontend: debe ser rápido y sin BD.
+    return {"status": "online", "backend": "TaskAI API"}
 
 
 @app.post("/api/auth/register", response_model=schemas.UserResponse, status_code=status.HTTP_201_CREATED,
@@ -328,7 +329,7 @@ async def process_and_save(
 
         # La fecha se calcula en Python ANTES de llamar a Gemini: la IA no es fiable con la
         # aritmética de calendario (convertía "el próximo lunes" en el lunes ya pasado).
-        today = datetime.now().date()
+        today = date_resolver.hoy_en_bogota()  # no datetime.now(): en la nube el servidor está en UTC
         resolved = date_resolver.resolve_date(payload.text, today)
 
         if resolved:

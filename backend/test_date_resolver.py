@@ -89,6 +89,14 @@ class ResolveDateTest(unittest.TestCase):
         self.check("reenviar el correo del lunes pasado", None)
         self.check("pasado mañana", date(2026, 9, 20))  # "pasado" sin día de la semana sigue funcionando
 
+    # --- "Hoy" siempre en Bogotá, aunque el servidor esté en UTC (Render) ---
+    def test_hoy_en_bogota_no_depende_del_servidor(self):
+        from datetime import datetime, timezone
+        from date_resolver import hoy_en_bogota
+        # 31/10 a las 02:00 UTC son todavía las 21:00 del 30/10 en Bogotá
+        self.assertEqual(hoy_en_bogota(datetime(2026, 10, 31, 2, 0, tzinfo=timezone.utc)), date(2026, 10, 30))
+        self.assertEqual(hoy_en_bogota(datetime(2026, 10, 31, 5, 0, tzinfo=timezone.utc)), date(2026, 10, 31))
+
     # --- Sin fecha reconocible: decide la IA ---
     def test_sin_fecha(self):
         self.check("Comprar leche", None)

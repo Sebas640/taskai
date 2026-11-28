@@ -24,8 +24,20 @@ import calendar
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
+
+# Bogotá está en UTC-5 todo el año (sin horario de verano), así que basta un desfase fijo y no hace
+# falta base de datos de zonas horarias (que Windows no trae).
+BOGOTA = timezone(timedelta(hours=-5), "America/Bogota")
+
+
+def hoy_en_bogota(ahora: Optional[datetime] = None) -> date:
+    """Fecha actual en Bogotá, sea cual sea la zona horaria del servidor.
+
+    En la nube los servidores usan UTC: datetime.now().date() daría "mañana" desde las 19:00 de Bogotá.
+    """
+    return (ahora or datetime.now(timezone.utc)).astimezone(BOGOTA).date()
 
 WEEKDAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
 WEEKDAYS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
