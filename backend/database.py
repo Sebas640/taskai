@@ -8,11 +8,33 @@ from datetime import datetime
 
 load_dotenv()
 
-# Se lee de backend/.env (ver .env.example): nunca escribir credenciales en el código.
+def normalizar_url(valor: str) -> str:
+    """Valida la cadena de conexión pegada en .env o en el panel del proveedor (Render).
+
+    Corrige lo inofensivo (espacios, comillas, el alias postgres://) y, para el resto, explica qué
+    está mal. NUNCA incluye el valor en el mensaje: contiene la contraseña de la base de datos.
+    """
+    url = valor.strip().strip("'\"").strip()
+    if url.startswith("postgres://"):  # alias de algunos proveedores; SQLAlchemy solo acepta postgresql://
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return url
+
+    pistas = []
+    if url.lower().startswith("psql"):
+        pistas.append("parece el comando de psql: copia solo la cadena que empieza por postgresql://")
+    elif "=" in url.split("://")[0]:
+        pistas.append('incluye el nombre de la variable ("DATABASE_URL=..."): pega solo el valor')
+    raise RuntimeError("DATABASE_URL no es una cadena de conexión válida: debe empezar por postgresql://"
+                       + (f" ({'; '.join(pistas)})" if pistas else "") + ".")
+
+
+# Se lee de backend/.env (ver .env.example) o de las variables del servidor: nunca del código.
 # Estructura: postgresql://usuario:password@host:5432/nombre_base_de_datos
-DATABASE_URL = os.getenv("DATABASE_URL")
-if not DATABASE_URL:
+_valor = os.getenv("DATABASE_URL")
+if not _valor or not _valor.strip():
     raise RuntimeError("Falta DATABASE_URL en backend/.env (ver backend/.env.example).")
+DATABASE_URL = normalizar_url(_valor)
 
 # pool_pre_ping: Neon suspende la base de datos tras unos minutos sin uso y cierra las conexiones;
 # así se detecta y se reabre la conexión en vez de fallar en la primera petición tras la pausa.
