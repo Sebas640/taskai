@@ -28,8 +28,12 @@ npm start
 npm run build
 ```
 
-Tests use the `@angular/build:unit-test` builder with **Vitest** in jsdom (not Karma):
+Tests use the `@angular/build:unit-test` builder with **Vitest** in jsdom (not Karma). All spec
+files compile together, so one broken spec blocks every test.
 
+```bash
+npx ng test --watch=false
+```
 ```bash
 npx ng test --include src/app/services/task.spec.ts
 ```
@@ -139,9 +143,15 @@ Login uses `OAuth2PasswordRequestForm`, so `POST /api/auth/login` is
 `frontend/src/app/services/auth.ts` builds `URLSearchParams` specifically for this — it is not a
 JSON endpoint like the rest of the API.
 
-JWT goes to `localStorage`, is attached by `auth.interceptor.ts`, and `auth.guard.ts` gates
-`/tasks`. The guard only checks that a token *exists*; expiry is not validated and there is no
-401 handling anywhere.
+The JWT lives in `localStorage` and expires after 24 h.
+- `auth.interceptor.ts` attaches it only to requests whose origin is the API's (`environment.apiUrl`).
+- `auth.guard.ts` gates `/tasks`. It reads the token's `exp` claim without verifying the signature,
+  using `tokenExpiresAt()` in `services/auth.ts`. An expired token sends the user to `/login`.
+- When a request that carried a token gets a **401**, the interceptor calls
+  `AuthService.expireSession()`. That clears the token, shows one blue toast and navigates to
+  `/login`. The interceptor then returns `EMPTY` instead of rethrowing, so components never paint
+  their own error over the session notice.
+- On `/auth/login` a 401 means a wrong password, so the interceptor leaves it to the form.
 
 Every task query filters on `owner_id == current_user.id` — preserve that in new endpoints.
 
@@ -191,8 +201,6 @@ same click would unlock *and then* toggle, muting the user who just asked for so
 - Config comes only from `backend/.env` (template: `backend/.env.example`). `database.py` and `auth.py`
   raise at import if `DATABASE_URL` or `SECRET_KEY` is missing. There are deliberately no fallbacks.
   Never reintroduce credentials in code.
-- The three `.spec.ts` files reference class names that were later renamed (`App`, `TaskList`,
-  `TaskForm`, service `Task`), so `ng test` fails to compile until they are fixed.
 - No migrations framework — `Base.metadata.create_all` only, which never alters existing tables.
   Hand-written, idempotent SQL lives in `backend/migrations/` and must be applied manually.
 - `due_date` is `String(50)` holding `YYYY-MM-DD`, not a `Date`. Sorting/filtering by date is
