@@ -5,7 +5,7 @@ import traceback
 from fastapi import FastAPI, Depends, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List
 from sqlalchemy.orm import Session
 from google import genai
@@ -51,13 +51,49 @@ def startup_event():
 
 # --- MODELOS DE CONTROL DE DATOS (PYDANTIC) ---
 
-# Esquema para recibir los datos de actualización manual
+PRIORIDADES = ("Alta", "Media", "Baja")
+
+
+# Esquema para recibir los datos de actualización manual. Solo se modifican los campos enviados;
+# due_date admite null (o "") para dejar la tarea sin fecha.
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
+    title: Optional[str] = Field(default=None, max_length=255)
     due_date: Optional[str] = None  # Formato YYYY-MM-DD
-    category: Optional[str] = None
+    category: Optional[str] = Field(default=None, max_length=100)
     priority: Optional[str] = None
     completed: Optional[bool] = None
+
+    @field_validator("title", "category")
+    @classmethod
+    def texto_obligatorio(cls, v: Optional[str], info):
+        texto = (v or "").strip()
+        if not texto:
+            nombre = "El título" if info.field_name == "title" else "La categoría"
+            raise ValueError(f"{nombre} no puede quedar vacío.")
+        return texto
+
+    @field_validator("priority")
+    @classmethod
+    def prioridad_valida(cls, v: Optional[str]):
+        normalizada = (v or "").strip().capitalize()
+        if normalizada not in PRIORIDADES:
+            raise ValueError("La prioridad debe ser Alta, Media o Baja.")
+        return normalizada
+
+    @field_validator("due_date")
+    @classmethod
+    def fecha_valida(cls, v: Optional[str]):
+        if v is None or not v.strip():
+            return None
+        v = v.strip()
+        try:
+            # fromisoformat acepta también "20261005"; se exige el formato exacto que guarda la BD.
+            if len(v) != 10:
+                raise ValueError
+            date.fromisoformat(v)
+        except ValueError:
+            raise ValueError("La fecha debe tener el formato AAAA-MM-DD.") from None
+        return v
 
 
 class TaskRequest(BaseModel):
@@ -250,7 +286,7 @@ async def update_task_manual(
 
     try:
         # Extraemos los datos enviados en el JSON omitiendo los que no se enviaron
-        update_data = payload.dict(exclude_unset=True)
+        update_data = payload.model_dump(exclude_unset=True)
 
         # Actualizamos campo por campo de forma segura
         if "title" in update_data:
@@ -281,11 +317,12 @@ async def update_task_manual(
             "completed": task.completed if task.completed is not None else False,
             "ai_analysis": task.ai_analysis if hasattr(task, "ai_analysis") and task.ai_analysis else "Sin análisis."
         }
-    except Exception as e:
+    except Exception:
         db.rollback()
+        traceback.print_exc()  # el detalle va al log del servidor, no al cliente
         raise HTTPException(
             status_code=500,
-            detail=f"Error en la actualización manual: {str(e)}"
+            detail="No se pudo guardar la tarea. Inténtalo de nuevo."
         )
 
 

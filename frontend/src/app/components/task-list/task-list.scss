@@ -246,7 +246,7 @@
         }
       }
 
-      .btn-delete {
+      .btn-icon {
         @include m.btn-base;
         padding: 0.3rem 0.45rem;
         background: transparent;
@@ -256,8 +256,88 @@
 
         &:hover {
           opacity: 1;
+          background: rgba(59, 130, 246, 0.15);
+        }
+
+        &.btn-delete:hover {
           background: rgba(239, 68, 68, 0.15);
         }
+      }
+    }
+
+    /* --- Modo edición --- */
+    &.editing {
+      border-left-color: v.$blue-light;
+      box-shadow: v.$shadow-elevated, 0 0 0 1px v.$border-accent;
+
+      &:hover {
+        transform: none;
+      }
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+
+      @media (max-width: 380px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 0;
+
+      span {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: v.$text-muted;
+
+        small {
+          font-weight: 400;
+          color: v.$text-dim;
+        }
+      }
+
+      input,
+      select {
+        @include m.field-dark;
+        padding: 0.55rem 0.7rem;
+        font-size: 0.9rem;
+        color-scheme: dark; // calendario y desplegable nativos en oscuro
+      }
+
+      select option {
+        background: #0f172a;
+      }
+    }
+
+    .edit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+
+      button {
+        padding: 0.45rem 1rem;
+        font-size: 0.85rem;
+      }
+
+      .btn-cancel {
+        @include m.btn-ghost;
+      }
+
+      .btn-save {
+        @include m.btn-primary;
       }
     }
   }

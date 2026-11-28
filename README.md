@@ -26,6 +26,8 @@ puede tardar alrededor de un minuto mientras el servidor despierta (la web te av
   "el primer lunes de octubre", "5 de noviembre"… resueltas con reglas exactas (ver
   [decisiones técnicas](#-decisiones-técnicas-destacadas)).
 - **Consejo de la IA** personalizado para cada tarea.
+- **Edición manual** de título, categoría, prioridad y fecha desde la propia tarjeta; si cambia la
+  fecha, los recordatorios se reprograman solos.
 - **Recordatorios por correo** el día anterior y el mismo día de cada tarea, una sola vez cada uno.
 - **Cuentas de usuario** con registro, inicio de sesión (JWT) y tareas privadas por usuario.
 - **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio.
@@ -137,7 +139,7 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ## 🧪 Tests
 
 ```bash
-cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url -v   # 28 tests
+cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update -v   # 39 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 8 tests
 ```
 
@@ -168,7 +170,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Recordatorios por correo automatizados en la nube
 - [x] Interfaz responsive con tema oscuro
 - [x] Aplicación publicada (Cloudflare Pages + Render)
-- [ ] Editar tareas desde la interfaz (el endpoint ya existe)
+- [x] Editar tareas desde la interfaz
 - [ ] Gestión de sesión caducada en el frontend
 - [ ] Integración continua para todos los tests
 

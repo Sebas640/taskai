@@ -76,6 +76,14 @@ This is the core of the product and the least obvious part of the codebase — s
 3. `GeminiTaskStructure.detected_date` maps to the DB column `Task.due_date`; the names differ.
 4. Every task endpoint returns a **hand-built dict**, not the ORM object (`CompleteTaskResponse`
    has no `from_attributes`). Adding a column means updating each endpoint's return dict.
+5. **Manual edits** go through `PUT /api/tasks/{id}`. The task card's ✏️ button turns it into an
+   inline form in `task-list`, and the form sends only the fields that changed. `TaskUpdate`
+   validates the input:
+   - title and category are trimmed and must not be empty;
+   - priority must be Alta, Media or Baja;
+   - `due_date` must be strict `YYYY-MM-DD`, and null or `""` clears it.
+
+   The endpoint never calls Gemini, so `ai_analysis` is kept. Tests: `test_task_update`.
 
 ### Database (Neon) and email reminders (GitHub Actions)
 
@@ -189,8 +197,8 @@ same click would unlock *and then* toggle, muting the user who just asked for so
   Hand-written, idempotent SQL lives in `backend/migrations/` and must be applied manually.
 - `due_date` is `String(50)` holding `YYYY-MM-DD`, not a `Date`. Sorting/filtering by date is
   string-based.
-- `PUT /api/tasks/{id}` and `TaskService.updateTask()` exist but no UI calls them.
 - The git repo is at the project root. The root `.gitignore` keeps `.env`, `.venv/`, `.claude/` and
   the 72 MB `PROYECTO_COMPLETO.txt` out of it.
 - `angular.json` `anyComponentStyle` budget was raised to 8kB/16kB because `landing.scss` (now
-  12.2 kB) broke the default 8 kB error ceiling. It still emits a warning on every production build.
+  12.2 kB) broke the default 8 kB error ceiling. Production builds still warn for it and for
+  `task-list.scss` (8.9 kB since the inline edit form). These are warnings only.

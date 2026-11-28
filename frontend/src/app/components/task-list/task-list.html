@@ -30,8 +30,46 @@
     </div>
 
     <div class="tasks-grid" *ngIf="!isLoading && tasks.length > 0">
-      <div *ngFor="let task of tasks" class="task-card" [class.completed]="task.completed">
+      <div *ngFor="let task of tasks" class="task-card" [class.completed]="task.completed && editingId !== task.id"
+           [class.editing]="editingId === task.id">
 
+        <!-- Modo edición -->
+        <form *ngIf="editingId === task.id; else vista" class="edit-form" (ngSubmit)="saveEdit(task)"
+              (keydown.escape)="cancelEdit()">
+          <label class="field">
+            <span>Título</span>
+            <input #editTitle type="text" name="title" [(ngModel)]="draft.title" maxlength="255" required>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Categoría</span>
+              <input type="text" name="category" [(ngModel)]="draft.category" maxlength="100" required
+                     list="categorias-sugeridas">
+            </label>
+            <label class="field">
+              <span>Prioridad</span>
+              <select name="priority" [(ngModel)]="draft.priority">
+                <option *ngFor="let p of prioridades" [value]="p">{{ p }}</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Fecha <small>(vacía = sin fecha)</small></span>
+            <input type="date" name="due_date" [(ngModel)]="draft.due_date">
+          </label>
+
+          <div class="edit-actions">
+            <button type="button" class="btn-cancel" (click)="cancelEdit()" [disabled]="isSaving">Cancelar</button>
+            <button type="submit" class="btn-save" [disabled]="isSaving">
+              {{ isSaving ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Modo lectura -->
+        <ng-template #vista>
         <div class="card-header">
           <span class="category-badge">{{ task.category }}</span>
           <span class="priority-badge" [class]="task.priority.toLowerCase()">{{ task.priority }}</span>
@@ -51,14 +89,22 @@
             <button type="button" (click)="toggleStatus(task)" class="btn-status" [class.btn-completed]="task.completed">
               {{ task.completed ? 'Desmarcar' : 'Completar' }}
             </button>
-            <button type="button" (click)="deleteTask(task.id)" class="btn-delete" title="Eliminar tarea" aria-label="Eliminar tarea">
+            <button type="button" (click)="startEdit(task)" class="btn-icon" title="Editar tarea" aria-label="Editar tarea">
+              ✏️
+            </button>
+            <button type="button" (click)="deleteTask(task.id)" class="btn-icon btn-delete" title="Eliminar tarea" aria-label="Eliminar tarea">
               🗑️
             </button>
           </div>
         </div>
+        </ng-template>
 
       </div>
     </div>
+
+    <datalist id="categorias-sugeridas">
+      <option *ngFor="let c of categorias" [value]="c"></option>
+    </datalist>
   </div>
 
 </div>

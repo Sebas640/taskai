@@ -1,15 +1,27 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../services/task';
 import { NotificationService } from '../../services/notification';
-import { Task } from '../../models/task';
+import { Task, TaskUpdateRequest } from '../../models/task';
 import { TaskFormComponent } from '../task-form/task-form';
 import { AuthService } from '../../services/auth';
+
+/** Valores editables de una tarjeta mientras está en modo edición. due_date '' = sin fecha. */
+interface TaskDraft {
+  title: string;
+  due_date: string;
+  category: string;
+  priority: string;
+}
+
+const PRIORIDADES = ['Alta', 'Media', 'Baja'];
+const CATEGORIAS_SUGERIDAS = ['Trabajo', 'Estudio', 'Salud', 'Personal', 'Hogar', 'Finanzas', 'Descanso'];
 
 @Component({
   selector: 'app-task-list',
   standalone: true,
-  imports: [CommonModule, TaskFormComponent],
+  imports: [CommonModule, FormsModule, TaskFormComponent],
   templateUrl: './task-list.html',
   styleUrl: './task-list.scss'
 })
@@ -22,6 +34,22 @@ export class TaskListComponent implements OnInit {
   tasks: Task[] = [];
   isLoading: boolean = true;
   errorMessage: string = '';
+
+  // Edición: solo una tarjeta a la vez.
+  readonly prioridades = PRIORIDADES;
+  editingId: number | null = null;
+  draft: TaskDraft = { title: '', due_date: '', category: '', priority: 'Media' };
+  isSaving = false;
+
+  // Pone el cursor en el título en cuanto aparece el formulario de edición.
+  @ViewChild('editTitle') set editTitle(input: ElementRef<HTMLInputElement> | undefined) {
+    input?.nativeElement.focus();
+  }
+
+  /** Sugerencias de categoría: las habituales más las que ya usa el usuario. */
+  get categorias(): string[] {
+    return [...new Set([...CATEGORIAS_SUGERIDAS, ...this.tasks.map(t => t.category).filter(Boolean)])];
+  }
 
   ngOnInit(): void {
     this.loadTasks();
@@ -76,6 +104,64 @@ export class TaskListComponent implements OnInit {
       error: (err) => {
         console.error('Error al actualizar estado:', err);
         this.notify.error('❌ Error al cambiar el estado de la tarea');
+      }
+    });
+  }
+
+  startEdit(task: Task): void {
+    this.editingId = task.id;
+    this.draft = {
+      title: task.title,
+      due_date: task.due_date ?? '',
+      category: task.category,
+      // Tareas antiguas pueden traer una prioridad fuera de la lista: se propone "Media".
+      priority: PRIORIDADES.includes(task.priority) ? task.priority : 'Media',
+    };
+  }
+
+  cancelEdit(): void {
+    if (this.isSaving) return;
+    this.editingId = null;
+  }
+
+  // Guardar edición (PUT): solo se envían los campos que cambiaron.
+  saveEdit(task: Task): void {
+    const title = this.draft.title.trim();
+    const category = this.draft.category.trim();
+    if (!title || !category) {
+      this.notify.error('⚠️ El título y la categoría no pueden quedar vacíos');
+      return;
+    }
+
+    const cambios: TaskUpdateRequest = {};
+    if (title !== task.title) cambios.title = title;
+    if (category !== task.category) cambios.category = category;
+    if (this.draft.priority !== task.priority) cambios.priority = this.draft.priority;
+    const dueDate = this.draft.due_date || null;
+    if (dueDate !== task.due_date) cambios.due_date = dueDate;
+
+    if (Object.keys(cambios).length === 0) {
+      this.editingId = null;
+      return;
+    }
+
+    this.isSaving = true;
+    this.taskService.updateTask(task.id, cambios).subscribe({
+      next: (updatedTask) => {
+        this.tasks = this.tasks.map(t => (t.id === updatedTask.id ? updatedTask : t));
+        this.editingId = null;
+        this.isSaving = false;
+        this.cdr.markForCheck();
+        this.notify.success('✏️ Tarea actualizada');
+      },
+      error: (err) => {
+        console.error('Error al actualizar la tarea:', err);
+        this.isSaving = false;
+        this.cdr.markForCheck();
+        // 422: la validación del backend explica qué campo está mal.
+        const detalle = err?.status === 422 ? err.error?.detail?.[0]?.msg : null;
+        this.notify.error(detalle ? `⚠️ ${String(detalle).replace(/^Value error, /, '')}`
+                                  : '❌ No se pudo guardar la tarea');
       }
     });
   }
