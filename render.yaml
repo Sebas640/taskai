@@ -22,6 +22,7 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
-      # Dominio del frontend publicado (p. ej. https://taskai.pages.dev), para CORS.
+      # Orígenes permitidos para CORS, separados por comas. Valor actual:
+      # https://taskai-62j.pages.dev,http://localhost:4200
       - key: ALLOWED_ORIGINS
         sync: false

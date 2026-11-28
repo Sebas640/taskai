@@ -60,6 +60,8 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          # Botón "Ver mis tareas" del correo: la web publicada en Cloudflare Pages.
+          APP_URL: https://taskai-62j.pages.dev/tasks
           ES_MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
           PROGRAMADO: ${{ inputs.programado }}
           SIMULAR: ${{ inputs.dry_run }}

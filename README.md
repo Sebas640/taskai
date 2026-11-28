@@ -11,6 +11,12 @@ TaskAI los convierte en tareas organizadas: título limpio, categoría, priorida
 consejo de productividad generado por IA. Antes de cada fecha límite te llega un **recordatorio por
 correo**, aunque tu ordenador esté apagado.
 
+### 👉 [Pruébalo aquí: taskai-62j.pages.dev](https://taskai-62j.pages.dev)
+
+Crea una cuenta en segundos y escribe tu primera tarea. El backend está en el plan gratuito de Render:
+de 7:00 a 23:00 (hora de Colombia) responde al instante; fuera de ese horario, la primera petición
+puede tardar alrededor de un minuto mientras el servidor despierta (la web te avisa).
+
 ![Página de inicio de TaskAI](docs/capturas/landing.jpg)
 
 ## ✨ Qué hace
@@ -42,8 +48,8 @@ correo**, aunque tu ordenador esté apagado.
 
 ```mermaid
 flowchart LR
-    U["👤 Usuario"] -->|escribe una tarea| FE["Frontend<br/>Angular 21"]
-    FE -->|HTTP + JWT| BE["Backend<br/>FastAPI"]
+    U["👤 Usuario"] -->|escribe una tarea| FE["Frontend<br/>Angular 21<br/>Cloudflare Pages"]
+    FE -->|HTTP + JWT| BE["Backend<br/>FastAPI<br/>Render"]
     BE -->|1. calcula la fecha| DR["date_resolver<br/>(reglas en Python)"]
     BE -->|2. estructura el texto| GEM["Google Gemini<br/>con modelos de respaldo"]
     BE -->|3. guarda| DB[("PostgreSQL<br/>Neon")]
@@ -56,6 +62,10 @@ flowchart LR
 
 La aplicación y los recordatorios están desacoplados: los recordatorios leen directamente la base de
 datos en la nube y se ejecutan en los servidores de GitHub, así que **funcionan con el PC apagado**.
+
+Todo corre en planes gratuitos: el frontend es un sitio estático en **Cloudflare Pages**, el backend
+un servicio web en **Render** (definido en [`render.yaml`](render.yaml)) en la misma región de AWS que
+la base de datos, y ambos se redespliegan solos con cada `git push` a `main`.
 
 ## 🧠 Decisiones técnicas destacadas
 
@@ -83,6 +93,12 @@ ello, desde las 19:00 "hoy" ya sería "mañana"); el texto del usuario y de la I
 insertarlo en el HTML del correo; los correos se enmascaran en los registros públicos de Actions; y la
 configuración sensible vive solo en variables de entorno, nunca en el código.
 
+**Un servidor gratuito que se duerme.** Render apaga el backend tras 15 minutos sin uso y tarda cerca
+de un minuto en despertarlo. Para suavizarlo: la web lanza una petición de "despertar" en cuanto se
+abre, muestra un aviso si una respuesta tarda más de 5 s, y cron-job.org lo mantiene despierto durante
+el día (de noche descansa, dentro de las horas gratuitas del mes). Además, el servidor trabaja en UTC,
+así que "hoy" se calcula siempre con la hora de Bogotá.
+
 ## 🛠️ Tecnologías
 
 | Capa | Tecnologías |
@@ -92,6 +108,7 @@ configuración sensible vive solo en variables de entorno, nunca en el código.
 | IA | Google Gemini (`google-genai`) con salida JSON estructurada por esquema |
 | Datos | PostgreSQL 18 en [Neon](https://neon.com) |
 | Automatización | GitHub Actions, cron-job.org, Gmail SMTP |
+| Despliegue | Cloudflare Pages (frontend), Render (backend) |
 
 ## ▶️ Ejecutarlo en local
 
@@ -120,7 +137,7 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ## 🧪 Tests
 
 ```bash
-cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback -v   # 21 tests
+cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url -v   # 28 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 8 tests
 ```
 
@@ -150,7 +167,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Creación de tareas con IA y fechas en lenguaje natural
 - [x] Recordatorios por correo automatizados en la nube
 - [x] Interfaz responsive con tema oscuro
-- [ ] Publicar el backend y el frontend (hoy se ejecutan en local; la base de datos y los recordatorios ya están en la nube)
+- [x] Aplicación publicada (Cloudflare Pages + Render)
 - [ ] Editar tareas desde la interfaz (el endpoint ya existe)
 - [ ] Gestión de sesión caducada en el frontend
 - [ ] Integración continua para todos los tests
