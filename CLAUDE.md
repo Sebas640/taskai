@@ -106,6 +106,11 @@ This is the core of the product and the least obvious part of the codebase — s
      `YYYY-MM-DD` string.
    - The UI is `components/task-filters`, bound with `[(filters)]` through a `model()` signal.
      `task-list` renders the `tareasVisibles` getter.
+7. **Due dates are shown in readable Spanish** ("Hoy", "Mañana", "Sábado 5 de diciembre") by
+   `describirFecha()` in `models/fecha-legible.ts`, via the pure `fechaLegible` pipe.
+   - A past date on a pending task is marked "(vencida)" in red.
+   - Never parse `due_date` with `new Date("YYYY-MM-DD")`. That means UTC midnight, which is the
+     previous day in Bogotá (UTC-5). Build the date from its year, month and day parts.
 
 ### Database (Neon) and email reminders (GitHub Actions)
 

@@ -92,8 +92,8 @@
         </p>
 
         <div class="card-footer">
-          <span class="due-date" *ngIf="task.due_date">📅 {{ task.due_date }}</span>
-          <span class="due-date" *ngIf="!task.due_date">📅 Sin fecha fijada</span>
+          @let fecha = task.due_date | fechaLegible: task.completed;
+          <span class="due-date" [class]="fecha.estado" [attr.title]="task.due_date">📅 {{ fecha.texto }}</span>
 
           <div class="actions">
             <button type="button" (click)="toggleStatus(task)" class="btn-status" [class.btn-completed]="task.completed">
