@@ -70,3 +70,15 @@ jobs:
           if [ "$ES_MANUAL" = "true" ] && [ "$PROGRAMADO" != "true" ]; then ARGS="--forzar"; fi
           if [ "$SIMULAR" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           python automation/enviar_recordatorios.py $ARGS
+
+      # Respaldo del ping de cron-job.org ("TaskAI despertar backend", cada 5 min). Si un ping falla
+      # y Render duerme el backend, cron-job.org recibe la página HTML de "despertando" y no logra
+      # despertarlo. Esta petición espera hasta que arranque (~40 s), así que como mucho queda
+      # dormido una hora. Nunca hace fallar los recordatorios.
+      - name: Despertar el backend (respaldo)
+        if: always()
+        continue-on-error: true
+        run: |
+          curl -sS -m 90 -o /tmp/respuesta -w "HTTP %{http_code} | %{content_type} | %{size_download} bytes | %{time_total} s\n" \
+            -A "TaskAI-despertador" -H "Accept: application/json" https://taskai-api.onrender.com/
+          head -c 120 /tmp/respuesta; echo

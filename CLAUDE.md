@@ -142,8 +142,20 @@ reminder emails link to the site through `APP_URL` in `recordatorios.yml`. The A
 sleeps after 15 min idle and takes about 1 min to wake. To soften that, `AppComponent` fires a
 background warm-up `GET /` on load, and `slow-server.interceptor.ts` shows a sticky blue toast if a
 request takes more than 5 s; `/process-task` is excluded, since it has its own spinner. A
-cron-job.org job also pings `GET /` with `*/10 7-22 * * *` (America/Bogota), keeping the service
-awake by day within the 750 free hours a month.
+cron-job.org job also pings `GET /` with `*/5 7-22 * * *` (America/Bogota), keeping the service
+awake by day within the 750 free hours a month. The job sends `User-Agent: TaskAI-despertador` and
+`Accept: application/json`.
+
+Do not lengthen the interval past 5 min. Render's edge occasionally returns 403 to cron-job.org,
+and the cascade goes like this:
+1. At 10 min, a single failure meant 20 min without traffic.
+2. Render then put the service to sleep.
+3. A sleeping free service shows browser-like clients a large HTML "waking up" page. cron-job.org
+   aborts it as "response too big" and the page does not wake the service.
+4. Every later ping failed, and cron-job.org auto-disabled the job.
+
+As a backstop, the last step of `recordatorios.yml` curls `/` hourly with a 90 s timeout, which
+waits out a cold start.
 
 ### Auth
 
