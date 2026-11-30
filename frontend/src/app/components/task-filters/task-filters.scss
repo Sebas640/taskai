@@ -1,0 +1,128 @@
+@use '../../../styles/variables' as v;
+@use '../../../styles/mixins' as m;
+
+.filters {
+  @include m.glass-surface;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+
+.search {
+  position: relative;
+
+  .search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.9rem;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  input {
+    @include m.field-dark;
+    padding: 0.65rem 0.9rem 0.65rem 2.4rem;
+    font-size: 0.95rem;
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Estado: botones segmentados */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid v.$border-medium;
+  border-radius: v.$r-sm;
+  background: v.$bg-input;
+
+  button {
+    @include m.btn-base;
+    padding: 0.4rem 0.85rem;
+    background: transparent;
+    color: v.$text-muted;
+    font-size: 0.82rem;
+    border-radius: 6px;
+
+    &:hover {
+      color: v.$text-primary;
+    }
+
+    &.active {
+      background: v.$blue-dark;
+      color: #ffffff;
+    }
+  }
+}
+
+.selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  select {
+    @include m.field-dark;
+    width: auto;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.82rem;
+    color-scheme: dark;
+
+    option {
+      background: #0f172a;
+    }
+  }
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: v.$text-muted;
+
+  strong {
+    color: v.$text-primary;
+  }
+
+  .btn-clear {
+    @include m.btn-base;
+    padding: 0.25rem 0.6rem;
+    background: transparent;
+    color: v.$blue-pale;
+    font-size: 0.8rem;
+
+    &:hover {
+      background: rgba(59, 130, 246, 0.15);
+    }
+  }
+}
+
+/* Móvil: cada control ocupa el ancho completo */
+@media (max-width: 640px) {
+  .segmented {
+    width: 100%;
+
+    button {
+      flex: 1;
+    }
+  }
+
+  .selects {
+    width: 100%;
+
+    select {
+      flex: 1 1 140px;
+    }
+  }
+}

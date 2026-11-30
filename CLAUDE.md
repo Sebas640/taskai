@@ -97,6 +97,15 @@ This is the core of the product and the least obvious part of the codebase — s
    - `due_date` must be strict `YYYY-MM-DD`, and null or `""` clears it.
 
    The endpoint never calls Gemini, so `ai_analysis` is kept. Tests: `test_task_update`.
+6. **Search, filters and sort run client-side.** `GET /api/tasks` already returns all the user's
+   tasks, so nothing is filtered in the backend.
+   - The pure logic is `aplicarFiltros()` in `models/task-filters.ts`, tested in
+     `task-filters.spec.ts`.
+   - Search is case- and accent-insensitive. Every word must appear in the title or category.
+   - Sort by date places tasks without a date last; it compares strings, since `due_date` is a
+     `YYYY-MM-DD` string.
+   - The UI is `components/task-filters`, bound with `[(filters)]` through a `model()` signal.
+     `task-list` renders the `tareasVisibles` getter.
 
 ### Database (Neon) and email reminders (GitHub Actions)
 

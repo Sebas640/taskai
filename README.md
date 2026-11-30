@@ -27,6 +27,8 @@ puede tardar alrededor de un minuto mientras el servidor despierta (la web te av
   "el primer lunes de octubre", "5 de noviembre"… resueltas con reglas exactas (ver
   [decisiones técnicas](#-decisiones-técnicas-destacadas)).
 - **Consejo de la IA** personalizado para cada tarea.
+- **Búsqueda y filtros**: por texto (sin importar tildes), estado, categoría y prioridad, y orden por
+  fecha límite o prioridad.
 - **Edición manual** de título, categoría, prioridad y fecha desde la propia tarjeta; si cambia la
   fecha, los recordatorios se reprograman solos.
 - **Recordatorios por correo** el día anterior y el mismo día de cada tarea, una sola vez cada uno.
@@ -143,13 +145,13 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ```bash
 cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update -v   # 39 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 8 tests
-cd frontend && npx ng test --watch=false                                                       # 18 tests (Vitest)
+cd frontend && npx ng test --watch=false                                                       # 27 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 65 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 74 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -176,7 +178,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 65 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 74 tests en cada push, y el backend solo se despliega si pasan
 
 ## 🙏 Créditos
 

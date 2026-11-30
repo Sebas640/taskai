@@ -29,8 +29,18 @@
       No hay tareas registradas aún. ¡Crea una arriba!
     </div>
 
-    <div class="tasks-grid" *ngIf="!isLoading && tasks.length > 0">
-      <div *ngFor="let task of tasks" class="task-card" [class.completed]="task.completed && editingId !== task.id"
+    @let visibles = tareasVisibles;
+
+    <app-task-filters *ngIf="!isLoading && tasks.length > 0" [(filters)]="filters"
+                      [categorias]="categoriasEnUso" [mostradas]="visibles.length" [total]="tasks.length">
+    </app-task-filters>
+
+    <div *ngIf="!isLoading && tasks.length > 0 && visibles.length === 0" class="state-msg">
+      Ninguna tarea coincide con la búsqueda o los filtros.
+    </div>
+
+    <div class="tasks-grid" *ngIf="!isLoading && visibles.length > 0">
+      <div *ngFor="let task of visibles; trackBy: porId" class="task-card" [class.completed]="task.completed && editingId !== task.id"
            [class.editing]="editingId === task.id">
 
         <!-- Modo edición -->

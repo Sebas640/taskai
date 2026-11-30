@@ -65,6 +65,17 @@ describe('TaskListComponent', () => {
     expect(component.editingId).toBeNull();
   });
 
+  it('los filtros ocultan tareas y avisan si no queda ninguna', async () => {
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.querySelector('app-task-filters')).not.toBeNull();
+
+    component.filters = { ...component.filters, estado: 'completadas' };
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(html.querySelectorAll('.task-card').length).toBe(0);
+    expect(html.textContent).toContain('Ninguna tarea coincide');
+  });
+
   it('no envía un título vacío', () => {
     component.startEdit(TAREA);
     component.draft.title = '   ';

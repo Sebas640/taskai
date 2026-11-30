@@ -5,7 +5,9 @@ import { TaskService } from '../../services/task';
 import { NotificationService } from '../../services/notification';
 import { Task, TaskUpdateRequest } from '../../models/task';
 import { TaskFormComponent } from '../task-form/task-form';
+import { TaskFiltersComponent } from '../task-filters/task-filters';
 import { AuthService } from '../../services/auth';
+import { FILTROS_INICIALES, TaskFilters, aplicarFiltros } from '../../models/task-filters';
 
 /** Valores editables de una tarjeta mientras está en modo edición. due_date '' = sin fecha. */
 interface TaskDraft {
@@ -21,7 +23,7 @@ const CATEGORIAS_SUGERIDAS = ['Trabajo', 'Estudio', 'Salud', 'Personal', 'Hogar'
 @Component({
   selector: 'app-task-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaskFormComponent],
+  imports: [CommonModule, FormsModule, TaskFormComponent, TaskFiltersComponent],
   templateUrl: './task-list.html',
   styleUrl: './task-list.scss'
 })
@@ -44,6 +46,20 @@ export class TaskListComponent implements OnInit {
   // Pone el cursor en el título en cuanto aparece el formulario de edición.
   @ViewChild('editTitle') set editTitle(input: ElementRef<HTMLInputElement> | undefined) {
     input?.nativeElement.focus();
+  }
+
+  // Búsqueda y filtros: se aplican en el navegador sobre la lista ya cargada.
+  filters: TaskFilters = { ...FILTROS_INICIALES };
+
+  porId = (_: number, t: Task) => t.id;
+
+  get tareasVisibles(): Task[] {
+    return aplicarFiltros(this.tasks, this.filters);
+  }
+
+  /** Categorías que aparecen en las tareas del usuario (para el filtro), en orden alfabético. */
+  get categoriasEnUso(): string[] {
+    return [...new Set(this.tasks.map(t => t.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   }
 
   /** Sugerencias de categoría: las habituales más las que ya usa el usuario. */

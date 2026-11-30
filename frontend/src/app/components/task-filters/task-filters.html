@@ -1,0 +1,51 @@
+<div class="filters" role="search">
+  <div class="search">
+    <span class="search-icon" aria-hidden="true">🔍</span>
+    <input type="search" placeholder="Buscar por título o categoría…" aria-label="Buscar tareas"
+           [ngModel]="filters().texto" (ngModelChange)="set('texto', $event)">
+  </div>
+
+  <div class="row">
+    <div class="segmented" role="group" aria-label="Estado de la tarea">
+      @for (e of estados; track e.valor) {
+        <button type="button" [class.active]="filters().estado === e.valor"
+                [attr.aria-pressed]="filters().estado === e.valor" (click)="set('estado', e.valor)">
+          {{ e.etiqueta }}
+        </button>
+      }
+    </div>
+
+    <div class="selects">
+      <select aria-label="Filtrar por categoría" [ngModel]="filters().categoria"
+              (ngModelChange)="set('categoria', $event)">
+        <option value="">Todas las categorías</option>
+        @for (c of categorias(); track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+
+      <select aria-label="Filtrar por prioridad" [ngModel]="filters().prioridad"
+              (ngModelChange)="set('prioridad', $event)">
+        <option value="">Todas las prioridades</option>
+        @for (p of prioridades; track p) {
+          <option [value]="p">{{ p }}</option>
+        }
+      </select>
+
+      <select aria-label="Ordenar tareas" [ngModel]="filters().orden" (ngModelChange)="set('orden', $event)">
+        <option value="recientes">Más recientes</option>
+        <option value="fecha">Por fecha límite</option>
+        <option value="prioridad">Por prioridad</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="summary" aria-live="polite">
+    @if (activos()) {
+      <span>Mostrando <strong>{{ mostradas() }}</strong> de {{ total() }} tareas</span>
+      <button type="button" class="btn-clear" (click)="limpiar()">✕ Limpiar filtros</button>
+    } @else {
+      <span>{{ total() }} {{ total() === 1 ? 'tarea' : 'tareas' }}</span>
+    }
+  </div>
+</div>
