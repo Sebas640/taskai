@@ -26,3 +26,5 @@ Thumbs.db
 PROYECTO_COMPLETO.txt
 *.log
 .claude/
+# Enlaces personales a los paneles de las herramientas (solo en este PC)
+enlaces/
