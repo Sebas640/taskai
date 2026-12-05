@@ -45,7 +45,7 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
           SECRET_KEY: solo-para-tests
           GEMINI_API_KEY: sin-clave
-        run: python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update -v
+        run: python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset -v
 
       - name: Tests de los recordatorios
         run: python -m unittest discover -s automation -v

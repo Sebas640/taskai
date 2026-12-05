@@ -188,6 +188,30 @@ The JWT lives in `localStorage` and expires after 24 h.
   their own error over the session notice.
 - On `/auth/login` a 401 means a wrong password, so the interceptor leaves it to the form.
 
+**Password reset** runs through GitHub Actions, because **Render's free plan blocks outbound SMTP**
+(ports 25, 465 and 587) while GitHub runners allow it.
+1. `POST /api/auth/forgot-password` always returns the same 202 message.
+   - If the email exists and the rate limit allows it (one request per 2 min, five per day), it
+     inserts a `password_resets` row with no token.
+   - It then calls `recuperacion.lanzar_envio()` as a FastAPI `BackgroundTask`, so neither the
+     message nor the timing reveals whether an account exists.
+2. `lanzar_envio` POSTs `workflow_dispatch` for `recuperar-contrasena.yml` with the row id. It uses
+   `GITHUB_DISPATCH_TOKEN`, a fine-grained PAT owned by the user with Actions read/write on this repo
+   only, plus `GITHUB_REPO`. Both are Render env vars. It never raises; failures only reach the log.
+3. `automation/enviar_recuperacion.py` locks the row with `FOR UPDATE`. It generates the token,
+   stores only its SHA-256 plus `expires_at` (30 min) and emails `APP_BASE_URL/restablecer?token=…`
+   via Gmail. It commits only after a successful send, and never prints the token: Actions logs on
+   a public repo are public.
+4. `POST /api/auth/reset-password` matches the hash. The link is single-use, and using it marks
+   every pending request of that user as used. Passwords need at least 8 characters.
+   - Existing JWTs are not revoked.
+   - `/restablecer` strips the token from the URL with `Location.replaceState`.
+
+All `password_resets` timestamps are naive UTC, matching `datetime.utcnow()`. The SQL uses
+`NOW() AT TIME ZONE 'UTC'`. The table is new, so `create_all` creates it with no manual migration.
+Tests: `test_password_reset`, which runs against in-memory SQLite, and
+`automation/test_enviar_recuperacion.py`.
+
 Every task query filters on `owner_id == current_user.id` — preserve that in new endpoints.
 
 ### Zoneless change detection

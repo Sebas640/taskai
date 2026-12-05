@@ -1,0 +1,146 @@
+"""Tests de la recuperación de contraseña, con SQLite en memoria (sin Neon ni GitHub).
+Ejecutar desde backend/:  python -m unittest test_password_reset -v"""
+import unittest
+from datetime import datetime, timedelta
+from unittest.mock import patch
+
+from fastapi import BackgroundTasks, HTTPException
+from pydantic import ValidationError
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+import auth
+import database
+import main
+import recuperacion
+
+CORREO = "ana@example.com"
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        database.Base.metadata.create_all(engine)
+        self.db = sessionmaker(bind=engine)()
+        self.user = database.User(email=CORREO, hashed_password=auth.hash_password("vieja-clave"), full_name="Ana")
+        self.db.add(self.user)
+        self.db.commit()
+
+    def tearDown(self):
+        self.db.close()
+
+    def pedir(self, correo=CORREO):
+        tareas = BackgroundTasks()
+        r = main.forgot_password(main.ForgotPasswordRequest(email=correo), tareas, self.db)
+        return r, tareas
+
+    def solicitudes(self):
+        return self.db.query(database.PasswordReset).filter_by(user_id=self.user.id).all()
+
+    def con_enlace(self, token="token-de-prueba", minutos=30):
+        """Simula lo que hace el flujo de GitHub: guarda el hash del token y la caducidad."""
+        s = database.PasswordReset(user_id=self.user.id, created_at=datetime.utcnow(),
+                                   token_hash=recuperacion.hash_token(token),
+                                   expires_at=datetime.utcnow() + timedelta(minutes=minutos))
+        self.db.add(s)
+        self.db.commit()
+        return s
+
+
+class SolicitarTest(Base):
+    def test_correo_registrado_crea_solicitud_y_avisa_a_github_en_segundo_plano(self):
+        r, tareas = self.pedir()
+        self.assertEqual(r["detail"], recuperacion.MENSAJE_SOLICITUD)
+        [s] = self.solicitudes()
+        self.assertIsNone(s.token_hash)  # el token lo genera GitHub, no el backend
+        self.assertEqual(len(tareas.tasks), 1)
+        self.assertIs(tareas.tasks[0].func, recuperacion.lanzar_envio)
+        self.assertEqual(tareas.tasks[0].args, (s.id,))
+
+    def test_correo_desconocido_responde_igual_y_no_hace_nada(self):
+        r, tareas = self.pedir("nadie@example.com")
+        self.assertEqual(r["detail"], recuperacion.MENSAJE_SOLICITUD)
+        self.assertEqual(self.db.query(database.PasswordReset).count(), 0)
+        self.assertEqual(tareas.tasks, [])
+
+    def test_limita_solicitudes_seguidas_y_por_dia(self):
+        self.pedir()
+        _, tareas = self.pedir()  # inmediatamente después: se ignora en silencio
+        self.assertEqual(tareas.tasks, [])
+        self.assertEqual(len(self.solicitudes()), 1)
+
+        # Con 5 en el último día (aunque espaciadas), no se admiten más.
+        for s in self.solicitudes():
+            s.created_at = datetime.utcnow() - timedelta(hours=5)
+        for h in (4, 3, 2, 1):
+            self.db.add(database.PasswordReset(user_id=self.user.id,
+                                               created_at=datetime.utcnow() - timedelta(hours=h)))
+        self.db.commit()
+        _, tareas = self.pedir()
+        self.assertEqual(tareas.tasks, [])
+
+
+class RestablecerTest(Base):
+    def restablecer(self, token, clave="nueva-clave-123"):
+        return main.reset_password(main.ResetPasswordRequest(token=token, new_password=clave), self.db)
+
+    def test_enlace_valido_cambia_la_contrasena_y_se_gasta(self):
+        self.con_enlace()
+        otra = self.con_enlace("otro-token")  # un enlace anterior pendiente también se invalida
+        self.restablecer("token-de-prueba")
+        self.db.refresh(self.user)
+        self.assertTrue(auth.verify_password("nueva-clave-123", self.user.hashed_password))
+        self.assertFalse(auth.verify_password("vieja-clave", self.user.hashed_password))
+        self.db.refresh(otra)
+        self.assertIsNotNone(otra.used_at)
+
+        with self.assertRaises(HTTPException) as ctx:  # segundo uso del mismo enlace
+            self.restablecer("token-de-prueba", "otra-clave-456")
+        self.assertEqual(ctx.exception.status_code, 400)
+
+    def test_enlace_caducado_o_inventado_no_sirve(self):
+        self.con_enlace("caducado", minutos=-1)
+        for token in ("caducado", "inventado"):
+            with self.assertRaises(HTTPException) as ctx:
+                self.restablecer(token)
+            self.assertEqual(ctx.exception.detail, recuperacion.MENSAJE_ENLACE_INVALIDO)
+        self.db.refresh(self.user)
+        self.assertTrue(auth.verify_password("vieja-clave", self.user.hashed_password))
+
+    def test_solicitud_sin_enlace_todavia_no_sirve(self):
+        self.pedir()  # el flujo aún no ha generado el token: token_hash es NULL
+        with self.assertRaises(HTTPException):
+            self.restablecer("cualquier-token")
+        with self.assertRaises(ValidationError):  # y un token vacío ni siquiera llega al endpoint
+            main.ResetPasswordRequest(token="", new_password="nueva-clave-123")
+
+    def test_contrasena_demasiado_corta(self):
+        with self.assertRaises(ValidationError):
+            main.ResetPasswordRequest(token="x", new_password="1234567")
+
+
+class LanzarEnvioTest(unittest.TestCase):
+    def test_sin_configuracion_no_falla(self):
+        with patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "", "GITHUB_REPO": ""}):
+            recuperacion.lanzar_envio(1)  # solo deja constancia en el log
+
+    def test_llama_a_la_api_de_github_con_el_id(self):
+        with patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "tok", "GITHUB_REPO": "yo/repo"}), \
+                patch("urllib.request.urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value.status = 204
+            recuperacion.lanzar_envio(42)
+        peticion = urlopen.call_args.args[0]
+        self.assertEqual(peticion.full_url,
+                         "https://api.github.com/repos/yo/repo/actions/workflows/recuperar-contrasena.yml/dispatches")
+        self.assertIn(b'"solicitud_id": "42"', peticion.data)
+        self.assertEqual(peticion.get_header("Authorization"), "Bearer tok")
+
+    def test_error_de_red_no_se_propaga(self):
+        with patch.dict("os.environ", {"GITHUB_DISPATCH_TOKEN": "tok", "GITHUB_REPO": "yo/repo"}), \
+                patch("urllib.request.urlopen", side_effect=OSError("sin red")):
+            recuperacion.lanzar_envio(1)
+
+
+if __name__ == "__main__":
+    unittest.main()

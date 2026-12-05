@@ -57,6 +57,17 @@ export class AuthService {
     );
   }
 
+  /** Pide el enlace de recuperación. El backend responde igual exista o no el correo. */
+  forgotPassword(email: string): Observable<{ detail: string }> {
+    return this.http.post<{ detail: string }>(`${this.apiUrl}/auth/forgot-password`, { email });
+  }
+
+  /** Cambia la contraseña con el token del enlace recibido por correo. */
+  resetPassword(token: string, newPassword: string): Observable<{ detail: string }> {
+    return this.http.post<{ detail: string }>(`${this.apiUrl}/auth/reset-password`,
+      { token, new_password: newPassword });
+  }
+
   // Elimina el token de sesión y redirige inmediatamente a la Landing Page
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);

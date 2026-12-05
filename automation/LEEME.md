@@ -15,6 +15,8 @@ Cada aviso se envía una sola vez: la fecha de envío queda en `tasks.reminder_d
 | `buscar_recordatorios.sql` | Consulta que decide qué avisos tocan |
 | `plantilla_correo.html` | Cuerpo del correo (marcadores `${...}`) |
 | `test_enviar_recordatorios.py` | Pruebas sin red; GitHub las ejecuta antes de cada envío |
+| `enviar_recuperacion.py` | Correo de "restablecer contraseña". Lo lanza el backend vía `../.github/workflows/recuperar-contrasena.yml` (Render gratuito bloquea el SMTP). Usa los mismos secretos |
+| `test_enviar_recuperacion.py` | Pruebas sin red del correo de recuperación |
 
 ## Secretos en GitHub
 

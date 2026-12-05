@@ -80,6 +80,25 @@ class Task(Base):
     owner = relationship("User", back_populates="tasks")
 
 
+# --- RECUPERACIÓN DE CONTRASEÑA ---
+class PasswordReset(Base):
+    """Solicitud de "olvidé mi contraseña".
+
+    El backend crea la fila (sin token) y avisa a GitHub Actions, que es quien puede enviar correos
+    (Render gratuito bloquea SMTP). El flujo genera el token, guarda solo su hash SHA-256 con la
+    caducidad y envía el enlace: el token en claro nunca se almacena ni pasa por el backend.
+    Todas las fechas, en UTC sin zona (como datetime.utcnow()).
+    """
+    __tablename__ = "password_resets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    token_hash = Column(String(64), nullable=True, unique=True, index=True)  # lo rellena el flujo
+    expires_at = Column(DateTime, nullable=True)
+    used_at = Column(DateTime, nullable=True)
+
+
 def create_db():
     """Genera físicamente las tablas en el servidor PostgreSQL si no existen."""
     Base.metadata.create_all(bind=engine)

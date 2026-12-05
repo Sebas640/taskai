@@ -1,0 +1,54 @@
+<div class="auth-page">
+  <div class="bg-grid"></div>
+  <div class="bg-glow blob-1"></div>
+  <div class="bg-glow blob-2"></div>
+
+  <div class="auth-card">
+    <a routerLink="/login" class="back-link">
+      <span>←</span>
+      <span class="brand">🚀 TaskAI</span>
+      <span class="sep">•</span>
+      <span>Volver a iniciar sesión</span>
+    </a>
+
+    <h1 class="auth-title">Nueva contraseña</h1>
+
+    @if (enlaceInvalido()) {
+      <div class="error-box" role="alert">
+        Este enlace no es válido o ha caducado. Los enlaces sirven una sola vez y duran 30 minutos.
+      </div>
+      <p class="auth-footer">
+        <a routerLink="/recuperar">Solicitar un enlace nuevo</a>
+      </p>
+    } @else {
+      <p class="auth-subtitle">Elige la contraseña con la que entrarás a partir de ahora.</p>
+
+      <form (ngSubmit)="onSubmit()" class="auth-form">
+        <div class="field">
+          <label for="password">Contraseña nueva</label>
+          <input id="password" type="password" name="password" [(ngModel)]="password" placeholder="••••••••"
+                 [disabled]="isLoading()" autocomplete="new-password" required [attr.minlength]="minimo" />
+          <span class="field-hint">Mínimo {{ minimo }} caracteres.</span>
+        </div>
+
+        <div class="field">
+          <label for="confirmacion">Repite la contraseña</label>
+          <input id="confirmacion" type="password" name="confirmacion" [(ngModel)]="confirmacion"
+                 placeholder="••••••••" [disabled]="isLoading()" autocomplete="new-password" required />
+        </div>
+
+        @if (errorMessage()) {
+          <div class="error-box">{{ errorMessage() }}</div>
+        }
+
+        <button type="submit" class="btn-submit" [disabled]="isLoading()">
+          @if (isLoading()) {
+            <span class="spinner">Guardando...</span>
+          } @else {
+            <span>Guardar contraseña</span>
+          }
+        </button>
+      </form>
+    }
+  </div>
+</div>

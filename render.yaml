@@ -25,6 +25,12 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      # Recuperación de contraseña: el backend lanza el flujo recuperar-contrasena.yml de este repo.
+      # El token (fine-grained, permiso Actions: lectura y escritura, solo este repo) va en el Dashboard.
+      - key: GITHUB_REPO
+        value: Sebas640/taskai
+      - key: GITHUB_DISPATCH_TOKEN
+        sync: false
       # Orígenes permitidos para CORS, separados por comas. Valor actual:
       # https://taskai-62j.pages.dev,http://localhost:4200
       - key: ALLOWED_ORIGINS

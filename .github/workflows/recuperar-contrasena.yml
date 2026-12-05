@@ -1,0 +1,52 @@
+# Envía el correo de "restablecer contraseña". Lo lanza el backend (Render) por la API de GitHub
+# cuando alguien lo pide desde la web: Render gratuito bloquea el SMTP y GitHub no.
+# Usa los mismos secretos que los recordatorios: DATABASE_URL, GMAIL_USER, GMAIL_APP_PASSWORD.
+# El backend se autentica con un token fine-grained (permiso Actions: lectura y escritura, solo este
+# repositorio) guardado en Render como GITHUB_DISPATCH_TOKEN.
+name: Recuperar contraseña
+
+on:
+  workflow_dispatch:
+    inputs:
+      solicitud_id:
+        description: "Id de la solicitud en password_resets (lo envía el backend)"
+        required: true
+        type: string
+
+# Cada solicitud en su propia cola: dos solicitudes distintas no se esperan entre sí.
+concurrency:
+  group: recuperar-${{ inputs.solicitud_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: automation/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r automation/requirements.txt
+
+      - name: Enviar el enlace
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          APP_BASE_URL: https://taskai-62j.pages.dev
+          # El dato del usuario va por variable de entorno, nunca pegado dentro del script.
+          SOLICITUD_ID: ${{ inputs.solicitud_id }}
+        run: |
+          case "$SOLICITUD_ID" in
+            ''|*[!0-9]*) echo "solicitud_id no válido"; exit 1 ;;
+          esac
+          python automation/enviar_recuperacion.py --solicitud "$SOLICITUD_ID"

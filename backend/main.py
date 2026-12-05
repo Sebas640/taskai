@@ -2,10 +2,10 @@ import os
 import json
 import time
 import traceback
-from fastapi import FastAPI, Depends, HTTPException, status, Query
+from fastapi import FastAPI, Depends, HTTPException, status, Query, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional, List
 from sqlalchemy.orm import Session
 from google import genai
@@ -17,6 +17,7 @@ load_dotenv()
 
 import database
 import date_resolver
+import recuperacion
 from database import get_db
 import schemas
 import auth
@@ -192,6 +193,64 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
 
     access_token = auth.create_access_token(data={"sub": user.email})
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+# --- RECUPERACIÓN DE CONTRASEÑA (ver recuperacion.py) ---
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def contrasena_suficiente(cls, v: str):
+        if len(v) < recuperacion.LONGITUD_MINIMA_CONTRASENA:
+            raise ValueError(
+                f"La contraseña debe tener al menos {recuperacion.LONGITUD_MINIMA_CONTRASENA} caracteres.")
+        return v
+
+
+@app.post("/api/auth/forgot-password", status_code=status.HTTP_202_ACCEPTED, tags=["Autenticación"])
+def forgot_password(payload: ForgotPasswordRequest, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """Pide un enlace para restablecer la contraseña.
+
+    Responde SIEMPRE lo mismo y sin esperar a GitHub (tarea en segundo plano): así nadie puede saber,
+    ni por el mensaje ni por el tiempo de respuesta, si un correo tiene cuenta.
+    """
+    user = db.query(database.User).filter(database.User.email == payload.email).first()
+    ahora = datetime.utcnow()
+    if user and recuperacion.puede_solicitar(db, user.id, ahora):
+        solicitud = database.PasswordReset(user_id=user.id, created_at=ahora)
+        db.add(solicitud)
+        db.commit()
+        db.refresh(solicitud)
+        background.add_task(recuperacion.lanzar_envio, solicitud.id)
+    return {"detail": recuperacion.MENSAJE_SOLICITUD}
+
+
+@app.post("/api/auth/reset-password", tags=["Autenticación"])
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """Cambia la contraseña con el enlace recibido por correo (un solo uso, 30 minutos)."""
+    ahora = datetime.utcnow()
+    solicitud = recuperacion.buscar_solicitud_valida(db, payload.token, ahora)
+    if not solicitud:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=recuperacion.MENSAJE_ENLACE_INVALIDO)
+
+    user = db.query(database.User).filter(database.User.id == solicitud.user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=recuperacion.MENSAJE_ENLACE_INVALIDO)
+
+    user.hashed_password = auth.hash_password(payload.new_password)
+    # Este enlace y cualquier otro pendiente del usuario dejan de servir.
+    (db.query(database.PasswordReset)
+     .filter(database.PasswordReset.user_id == user.id, database.PasswordReset.used_at.is_(None))
+     .update({database.PasswordReset.used_at: ahora}, synchronize_session=False))
+    db.commit()
+    return {"detail": "Contraseña actualizada. Ya puedes iniciar sesión."}
 
 
 # --- ENDPOINTS CORE ---

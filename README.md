@@ -35,6 +35,7 @@ puede tardar alrededor de un minuto mientras el servidor despierta (la web te av
 - **Recordatorios por correo** el día anterior y el mismo día de cada tarea, una sola vez cada uno.
 - **Cuentas de usuario** con registro, inicio de sesión (JWT) y tareas privadas por usuario; si la
   sesión caduca, la web avisa y lleva de vuelta al inicio de sesión.
+- **Recuperación de contraseña** por correo, con un enlace de un solo uso que caduca en 30 minutos.
 - **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio.
 
 ## 📸 Capturas
@@ -95,6 +96,11 @@ veces), así que lo dispara **cron-job.org** mediante la API de GitHub: **100 % 
 de retraso** medidos ([`medir_puntualidad.py`](automation/medir_puntualidad.py)). Cada aviso se marca
 al enviarse, por lo que nunca se duplica aunque coincidan dos disparadores.
 
+**Correos sin SMTP en el servidor.** El plan gratuito de Render bloquea el envío por SMTP, así que la
+recuperación de contraseña reutiliza la misma vía: el backend registra la solicitud y lanza un flujo
+de GitHub Actions, que genera el enlace y lo envía por Gmail. La base de datos guarda solo el hash del
+enlace, y la API responde igual exista o no la cuenta, para no revelar qué correos están registrados.
+
 **Detalles que importan:** la consulta fija la zona horaria de Bogotá (Neon trabaja en UTC y, sin
 ello, desde las 19:00 "hoy" ya sería "mañana"); el texto del usuario y de la IA se escapa antes de
 insertarlo en el HTML del correo; los correos se enmascaran en los registros públicos de Actions; y la
@@ -144,15 +150,15 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ## 🧪 Tests
 
 ```bash
-cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update -v   # 39 tests
-.venv/Scripts/python -m unittest discover -s automation -v                                     # 8 tests
-cd frontend && npx ng test --watch=false                                                       # 32 tests (Vitest)
+cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset -v   # 49 tests
+.venv/Scripts/python -m unittest discover -s automation -v                                     # 12 tests
+cd frontend && npx ng test --watch=false                                                       # 38 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 79 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 99 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -179,7 +185,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 79 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 99 tests en cada push, y el backend solo se despliega si pasan
 
 ## 🙏 Créditos
 

@@ -1,0 +1,48 @@
+<div class="auth-page">
+  <div class="bg-grid"></div>
+  <div class="bg-glow blob-1"></div>
+  <div class="bg-glow blob-2"></div>
+
+  <div class="auth-card">
+    <a routerLink="/login" class="back-link">
+      <span>←</span>
+      <span class="brand">🚀 TaskAI</span>
+      <span class="sep">•</span>
+      <span>Volver a iniciar sesión</span>
+    </a>
+
+    <h1 class="auth-title">Recuperar contraseña</h1>
+    <p class="auth-subtitle">Te enviaremos un enlace para crear una contraseña nueva.</p>
+
+    @if (enviado(); as mensaje) {
+      <div class="success-box" role="status">📧 {{ mensaje }}</div>
+      <p class="auth-footer">
+        ¿No te llegó? Espera un par de minutos y <a href="" (click)="$event.preventDefault(); enviado.set(null)">vuelve a pedirlo</a>.
+      </p>
+    } @else {
+      <form (ngSubmit)="onSubmit()" class="auth-form">
+        <div class="field">
+          <label for="email">Correo electrónico de tu cuenta</label>
+          <input id="email" type="email" name="email" [(ngModel)]="email" placeholder="tucorreo@ejemplo.com"
+                 [disabled]="isLoading()" autocomplete="email" required />
+        </div>
+
+        @if (errorMessage()) {
+          <div class="error-box">{{ errorMessage() }}</div>
+        }
+
+        <button type="submit" class="btn-submit" [disabled]="isLoading()">
+          @if (isLoading()) {
+            <span class="spinner">Enviando...</span>
+          } @else {
+            <span>Enviar enlace</span>
+          }
+        </button>
+      </form>
+
+      <p class="auth-footer">
+        ¿La recordaste? <a routerLink="/login">Inicia sesión</a>
+      </p>
+    }
+  </div>
+</div>
