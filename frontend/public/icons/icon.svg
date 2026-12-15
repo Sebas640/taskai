@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icono de TaskAI: tarea completada (✓) con un destello de IA, en los colores de la web.
+       Se usa como favicon y es la fuente de los PNG: si lo cambias, regenera con
+       scripts/generar-iconos.mjs (crea también las versiones "maskable" y de Apple, a sangre). -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0b0f19"/>
+  <rect x="96" y="96" width="320" height="320" rx="80" fill="url(#tile)"/>
+  <path d="M176 262 l56 56 l112 -124" fill="none" stroke="#ffffff" stroke-width="40"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M392 70 l14 38 l38 14 l-38 14 l-14 38 l-14 -38 l-38 -14 l38 -14 z" fill="#10b981"/>
+</svg>

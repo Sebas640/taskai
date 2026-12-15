@@ -1,0 +1,85 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { NavigationStart, Router } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
+import { filter } from 'rxjs';
+
+/** Evento de Chrome/Edge/Android que permite mostrar el diálogo de instalación cuando queramos. */
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+/**
+ * TaskAI como app instalable (PWA):
+ * - Botón "Instalar app": el navegador avisa (beforeinstallprompt) cuando se puede instalar; se guarda
+ *   el evento y el botón aparece. En iPhone no existe ese evento: allí se explica el paso a mano.
+ * - Actualizaciones: el service worker guarda la versión en el dispositivo. Cuando hay una nueva ya
+ *   descargada, se activa en la siguiente navegación (recarga completa), sin interrumpir lo que el
+ *   usuario esté escribiendo.
+ */
+@Injectable({ providedIn: 'root' })
+export class AppInstalableService {
+  private router = inject(Router);
+  // Opcional: sin provideServiceWorker (tests) no hay actualizaciones que vigilar.
+  private swUpdate = inject(SwUpdate, { optional: true });
+  private eventoInstalacion: BeforeInstallPromptEvent | null = null;
+  private versionNuevaLista = false;
+
+  /** Se puede mostrar el botón "Instalar app". */
+  readonly instalable = signal(false);
+  /** iPhone/iPad en Safari y sin instalar: mostrar la ayuda "Compartir → Añadir a pantalla de inicio". */
+  readonly mostrarAyudaIOS = signal(false);
+
+  /** Se llama una vez al arrancar la app (AppComponent). */
+  iniciar(): void {
+    if (typeof window === 'undefined') return;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();  // sin esto, Chrome muestra su propio aviso en un momento cualquiera
+      this.eventoInstalacion = e as BeforeInstallPromptEvent;
+      this.instalable.set(true);
+    });
+    window.addEventListener('appinstalled', () => {
+      this.eventoInstalacion = null;
+      this.instalable.set(false);
+    });
+    this.mostrarAyudaIOS.set(esIOS(navigator.userAgent) && !yaInstalada());
+
+    const sw = this.swUpdate;
+    if (sw?.isEnabled) {
+      sw.versionUpdates
+        .pipe(filter((ev) => ev.type === 'VERSION_READY'))
+        .subscribe(() => (this.versionNuevaLista = true));
+      // Al navegar dentro de la app con una versión nueva lista: carga completa de la URL de destino.
+      this.router.events
+        .pipe(filter((ev): ev is NavigationStart => ev instanceof NavigationStart))
+        .subscribe((ev) => {
+          if (this.versionNuevaLista) window.location.assign(ev.url);
+        });
+      // Caché del service worker dañada (p. ej. tras borrar datos a medias): solo arregla recargar.
+      sw.unrecoverable.subscribe(() => window.location.reload());
+    }
+  }
+
+  async instalar(): Promise<void> {
+    const evento = this.eventoInstalacion;
+    if (!evento) return;
+    await evento.prompt();
+    await evento.userChoice;
+    // El evento solo sirve una vez. Si el usuario dijo que no, el navegador puede volver a ofrecerlo
+    // más adelante (otro beforeinstallprompt) y el botón reaparecerá.
+    this.eventoInstalacion = null;
+    this.instalable.set(false);
+  }
+}
+
+export function esIOS(userAgent: string): boolean {
+  // iPadOS se presenta como Mac: se distingue por la pantalla táctil.
+  return /iphone|ipad|ipod/i.test(userAgent)
+    || (/macintosh/i.test(userAgent) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
+}
+
+function yaInstalada(): boolean {
+  return window.matchMedia?.('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}

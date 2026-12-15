@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FlipSoundService } from '../../services/flip-sound';
 import { DemoService } from '../../services/demo';
+import { InstalarComponent } from '../shared/instalar/instalar';
+import { AppInstalableService } from '../../services/app-instalable';
 
 interface Slide {
   image: string;
@@ -13,7 +15,7 @@ interface Slide {
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, InstalarComponent],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
   encapsulation: ViewEncapsulation.None
@@ -23,6 +25,8 @@ export class LandingComponent implements OnInit, OnDestroy {
   readonly flipSound = inject(FlipSoundService);
   // Botón "Probar sin registrarse"
   readonly demo = inject(DemoService);
+  // "Instalar app" bajo los botones (solo si el navegador lo permite, o ayuda en iPhone)
+  readonly instalable = inject(AppInstalableService);
 
   // Imágenes en alta definición de Unsplash
   slides: Slide[] = [

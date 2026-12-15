@@ -1,0 +1,11 @@
+# Cabeceras de Cloudflare Pages (se copian a la raíz de la web publicada).
+# El service worker y su índice deben revalidarse siempre: si el navegador los guardara en caché,
+# las versiones nuevas de la app tardarían en llegar a los móviles con TaskAI instalada.
+/ngsw-worker.js
+  Cache-Control: no-cache
+/ngsw.json
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

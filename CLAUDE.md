@@ -266,6 +266,33 @@ login page, calls `POST /api/auth/demo` with no credentials.
 
 Every task query filters on `owner_id == current_user.id` — preserve that in new endpoints.
 
+### Installable app (PWA)
+
+`@angular/service-worker` is pinned to the **exact** `@angular/core` version: 21.2.18 today. Its
+latest release peer-requires an identical core, and `ng add @angular/pwa` without a version pulled
+v12. Bump both together.
+- The service worker is registered in `app.config.ts` only when `!isDevMode()`, so `npm start` never
+  caches.
+- `ngsw-config.json` prefetches the app shell (`index.html`, js, css, manifest) and lazy-caches
+  images and mp3. The API is cross-origin and never cached, so offline you get the UI shell but no
+  task data.
+- `public/manifest.webmanifest`: `start_url` is `/tasks`; the guard sends logged-out users to
+  login. Theme `#0b0f19`.
+- Icons come from `public/icons/icon.svg` via `node scripts/generar-iconos.mjs public/icons/icon.svg
+  public/icons`, which uses headless Edge. The script makes `icon-*` ("any") plus full-bleed
+  `maskable-*` at 80 % scale for Android's safe zone, and `apple-touch-icon.png` for iOS.
+- `public/_headers` (Cloudflare Pages) sends `no-cache` on `ngsw-worker.js`, `ngsw.json`,
+  `index.html` and the manifest, so new deploys reach installed apps.
+- `services/app-instalable.ts` handles two things.
+  - Install: it captures `beforeinstallprompt` (Chrome, Edge, Android) for the "📲 Instalar app"
+    button in `components/shared/instalar`, shown on the landing and the panel header. iOS has no
+    such event, so iPhone/iPad Safari gets a text hint ("Compartir → Añadir a pantalla de inicio").
+  - Updates: on `VERSION_READY` it does a full `location.assign` on the next router navigation, and
+    reloads on `unrecoverable`. `SwUpdate` is injected optionally, so tests need no provider.
+- **Trap:** a prod build served on `localhost:4200` registers a service worker that keeps serving
+  that build on the same origin afterwards, including during `npm start`. Unregister it after
+  testing (DevTools → Application, or `navigator.serviceWorker.getRegistrations()`).
+
 ### Zoneless change detection
 
 `app.config.ts` uses `provideZonelessChangeDetection()`. **RxJS/HTTP subscribe callbacks do not
@@ -323,5 +350,6 @@ same click would unlock *and then* toggle, muting the user who just asked for so
 - The git repo is at the project root. The root `.gitignore` keeps `.env`, `.venv/`, `.claude/` and
   the 72 MB `PROYECTO_COMPLETO.txt` out of it.
 - `angular.json` `anyComponentStyle` budget was raised to 8kB/16kB because `landing.scss` (now
-  12.2 kB) broke the default 8 kB error ceiling. Production builds still warn for it and for
-  `task-list.scss` (8.9 kB since the inline edit form). These are warnings only.
+  12.6 kB) broke the default 8 kB error ceiling. Production builds still warn for it and for
+  `task-list.scss` (10.3 kB, after the edit form, demo banner and recurrence label). These are
+  warnings only; the error ceiling is 16 kB.

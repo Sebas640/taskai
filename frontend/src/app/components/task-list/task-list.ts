@@ -9,6 +9,7 @@ import { describirFecha } from '../../models/fecha-legible';
 import { TaskFormComponent } from '../task-form/task-form';
 import { TaskFiltersComponent } from '../task-filters/task-filters';
 import { FechaLegiblePipe } from '../../pipes/fecha-legible.pipe';
+import { InstalarComponent } from '../shared/instalar/instalar';
 import { AuthService } from '../../services/auth';
 import { FILTROS_INICIALES, TaskFilters, aplicarFiltros } from '../../models/task-filters';
 
@@ -27,7 +28,7 @@ const CATEGORIAS_SUGERIDAS = ['Trabajo', 'Estudio', 'Salud', 'Personal', 'Hogar'
 @Component({
   selector: 'app-task-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaskFormComponent, TaskFiltersComponent, FechaLegiblePipe],
+  imports: [CommonModule, FormsModule, TaskFormComponent, TaskFiltersComponent, FechaLegiblePipe, InstalarComponent],
   templateUrl: './task-list.html',
   styleUrl: './task-list.scss'
 })

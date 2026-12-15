@@ -11,7 +11,10 @@
       <h1>🚀 <span>TaskAI</span> · Gestor de Tareas Inteligente</h1>
       <p>Organiza tu día utilizando procesamiento en lenguaje natural impulsado por Gemini.</p>
     </div>
-    <button type="button" (click)="onLogout()" class="btn-logout">{{ esDemo ? 'Salir de la demo' : 'Cerrar Sesión' }}</button>
+    <div class="header-actions">
+      <app-instalar></app-instalar>
+      <button type="button" (click)="onLogout()" class="btn-logout">{{ esDemo ? 'Salir de la demo' : 'Cerrar Sesión' }}</button>
+    </div>
   </header>
 
   @if (esDemo) {
