@@ -6,6 +6,7 @@ import { TaskListComponent } from './task-list';
 import { Task } from '../../models/task';
 import { environment } from '../../../environments/environment';
 import { NotificationService } from '../../services/notification';
+import { SIN_AVISO_LENTO } from '../../interceptors/slow-server.interceptor';
 
 const TAREA: Task = {
   id: 7, title: 'Revisar informe', due_date: '2026-12-01', category: 'Trabajo', priority: 'Urgente',
@@ -102,6 +103,27 @@ describe('TaskListComponent', () => {
     component.saveEdit(normal);
     backend.expectNone(`${url}/7`);
     expect(component.editingId).toBe(7);
+  });
+
+  it('pide otro consejo y lo muestra en la tarjeta', () => {
+    component.pedirOtroConsejo(TAREA);
+    expect(component.regenerandoId).toBe(7);
+    component.pedirOtroConsejo(TAREA);  // un segundo clic mientras piensa no lanza otra petición
+    const req = backend.expectOne(`${url}/7/consejo`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.context.get(SIN_AVISO_LENTO)).toBe(true);  // la espera la explica "Pensando…"
+    req.flush({ ...TAREA, ai_analysis: 'Explícalo en voz alta.' });
+
+    expect(component.regenerandoId).toBeNull();
+    expect(component.tasks[0].ai_analysis).toBe('Explícalo en voz alta.');
+  });
+
+  it('si la IA no puede, conserva el consejo y explica el motivo', () => {
+    component.pedirOtroConsejo(TAREA);
+    backend.expectOne(`${url}/7/consejo`)
+      .flush({ detail: 'La IA está saturada en este momento.' }, { status: 503, statusText: 'Unavailable' });
+    expect(component.tasks[0].ai_analysis).toBe('Empieza hoy.');
+    expect(TestBed.inject(NotificationService).current()?.text).toContain('saturada');
   });
 
   it('no envía un título vacío', () => {

@@ -18,6 +18,7 @@ load_dotenv()
 import database
 import date_resolver
 import demo
+import estado
 import recurrencia
 import recuperacion
 from database import get_db
@@ -125,6 +126,16 @@ class GeminiTaskStructure(BaseModel):
         description="Un consejo de productividad o recordatorio de una sola frase sobre el impacto de la actividad.")
 
 
+class ConsejoIA(BaseModel):
+    ai_analysis: str = Field(
+        description="Un consejo de productividad NUEVO, de una sola frase, concreto y accionable para esta "
+                    "tarea. Debe aportar una idea distinta del consejo anterior, no reformularlo.")
+
+
+# Regenerar consejos: cada uno gasta cuota gratuita de Gemini, compartida por todos los usuarios.
+LIMITE_CONSEJOS_DIARIO = 20
+
+
 class CompleteTaskResponse(BaseModel):
     id: int
     title: str
@@ -181,6 +192,18 @@ def generate_with_fallback(contents: str, config: types.GenerateContentConfig):
             print(f"=== {model} no disponible ({e.code} {e.status}) -> probando el siguiente modelo ===")
             last_error = e
     raise last_error
+
+
+def error_de_gemini(e: errors.APIError) -> HTTPException:
+    """Todos los modelos fallaron: mensaje comprensible para el usuario; el motivo real, al log."""
+    print(f"=== [ERROR] Gemini: {e.code} {e.status} - {e.message} ===")
+    if e.code == 429:
+        return HTTPException(status_code=429,
+                             detail="Se agotó la cuota gratuita de la IA por ahora. Inténtalo más tarde.")
+    if e.code in GEMINI_FALLBACK_CODES:
+        return HTTPException(status_code=503,
+                             detail="La IA está saturada en este momento. Inténtalo de nuevo en unos minutos.")
+    return HTTPException(status_code=502, detail="La IA no pudo procesar la tarea.")
 
 
 # --- ENDPOINTS SISTEMA Y AUTENTICACIÓN ---
@@ -405,6 +428,68 @@ async def update_task_manual(
         )
 
 
+# PEDIR OTRO CONSEJO A LA IA
+@app.post("/api/tasks/{task_id}/consejo", response_model=CompleteTaskResponse, tags=["Tareas"])
+def regenerar_consejo(
+        task_id: int,
+        db: Session = Depends(get_db),
+        current_user: database.User = Depends(auth.get_current_user)
+):
+    """Sustituye el consejo de la IA por uno nuevo, distinto del anterior. Si la IA falla, se
+    conserva el que había. Límite diario por usuario (en la demo, su cupo común de IA)."""
+    task = db.query(database.Task).filter(
+        database.Task.id == task_id,
+        database.Task.owner_id == current_user.id
+    ).first()
+    if not task:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"La tarea con ID {task_id} no existe.")
+
+    hoy = date_resolver.hoy_en_bogota()
+    if demo.es_demo(current_user):
+        if not demo.consumir_uso_ia(db, hoy):
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=demo.MENSAJE_LIMITE_IA)
+    elif not estado.consumir_cuota(db, f"consejos:{current_user.id}", LIMITE_CONSEJOS_DIARIO, hoy):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Ya pediste {LIMITE_CONSEJOS_DIARIO} consejos nuevos hoy. Mañana podrás pedir más.")
+
+    try:
+        fecha = date_resolver.describe(date.fromisoformat(task.due_date)) if task.due_date else "sin fecha"
+    except ValueError:
+        fecha = task.due_date  # dato antiguo con otro formato: se pasa tal cual
+    tarea = (f"Tarea: {task.title}\nCategoría: {task.category or 'General'}\n"
+             f"Prioridad: {task.priority or 'Media'}\nFecha: {fecha}"
+             + (f"\nSe repite: {recurrencia.describir(task.recurrence)}" if task.recurrence else ""))
+    try:
+        response = generate_with_fallback(
+            contents=tarea,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=ConsejoIA,
+                system_instruction=(
+                    "Eres un coach de productividad. Da un consejo práctico de una sola frase para la tarea, "
+                    "sin saludos. El usuario pidió otro porque el anterior no le sirvió: propón un enfoque "
+                    "DIFERENTE, no lo reformules.\n"
+                    f"HOY ES: {date_resolver.describe(hoy)}.\n"
+                    f"CONSEJO ANTERIOR (no lo repitas): {task.ai_analysis or 'ninguno'}"
+                ),
+            ),
+        )
+        consejo = json.loads(response.text)["ai_analysis"].strip()
+    except errors.APIError as e:
+        raise error_de_gemini(e)
+    except (ValueError, KeyError, AttributeError):
+        traceback.print_exc()
+        raise HTTPException(status_code=502, detail="La IA no devolvió un consejo válido. Inténtalo de nuevo.")
+    if not consejo:
+        raise HTTPException(status_code=502, detail="La IA no devolvió un consejo válido. Inténtalo de nuevo.")
+
+    task.ai_analysis = consejo
+    db.commit()
+    db.refresh(task)
+    return serializar(task)
+
+
 # 4. ENDPOINT PARA ELIMINAR TAREAS (DELETE)
 @app.delete("/api/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Tareas"])
 async def delete_task(
@@ -538,16 +623,8 @@ async def process_and_save(
         return serializar(new_task)
 
     except errors.APIError as e:
-        # Todos los modelos fallaron: se avisa con un mensaje comprensible y el motivo real va a la terminal.
         db.rollback()
-        print(f"=== [ERROR] Gemini: {e.code} {e.status} - {e.message} ===")
-        if e.code == 429:
-            raise HTTPException(status_code=429,
-                                detail="Se agotó la cuota gratuita de la IA por ahora. Inténtalo más tarde.")
-        if e.code in GEMINI_FALLBACK_CODES:
-            raise HTTPException(status_code=503,
-                                detail="La IA está saturada en este momento. Inténtalo de nuevo en unos minutos.")
-        raise HTTPException(status_code=502, detail="La IA no pudo procesar la tarea.")
+        raise error_de_gemini(e)
     except Exception as e:
         db.rollback()
         traceback.print_exc()  # Sin esto el motivo del 500 solo viajaba en la respuesta, no en la terminal

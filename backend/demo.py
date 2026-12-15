@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import auth
 import database
+import estado
 
 DEMO_EMAIL = "demo@taskai.invalid"
 DEMO_NOMBRE = "Visitante (demo)"
@@ -53,19 +54,6 @@ def es_demo(user) -> bool:
     return user is not None and user.email == DEMO_EMAIL
 
 
-def _leer(db: Session, clave: str):
-    fila = db.get(database.AppState, clave)
-    return fila.value if fila else None
-
-
-def _guardar(db: Session, clave: str, valor: str) -> None:
-    fila = db.get(database.AppState, clave)
-    if fila:
-        fila.value = valor
-    else:
-        db.add(database.AppState(key=clave, value=valor))
-
-
 def obtener_usuario(db: Session):
     user = db.query(database.User).filter(database.User.email == DEMO_EMAIL).first()
     if not user:
@@ -79,7 +67,7 @@ def obtener_usuario(db: Session):
 
 def reiniciar_si_toca(db: Session, user, ahora: datetime, hoy: date) -> bool:
     """Repone las tareas de ejemplo si toca. ahora: UTC sin zona; hoy: fecha de Bogotá."""
-    ultimo = _leer(db, _CLAVE_REINICIO)
+    ultimo = estado.leer(db, _CLAVE_REINICIO)
     tiene_tareas = db.query(database.Task).filter(database.Task.owner_id == user.id).count() > 0
     if ultimo and tiene_tareas and ahora - datetime.fromisoformat(ultimo) < REINICIO_TRAS:
         return False
@@ -92,7 +80,7 @@ def reiniciar_si_toca(db: Session, user, ahora: datetime, hoy: date) -> bool:
             owner_id=user.id, title=titulo, category=categoria, priority=prioridad,
             completed=completada, ai_analysis=consejo, recurrence=(repeticion or [None])[0],
             due_date=(hoy + timedelta(days=dias)).isoformat() if dias is not None else None))
-    _guardar(db, _CLAVE_REINICIO, ahora.isoformat())
+    estado.guardar(db, _CLAVE_REINICIO, ahora.isoformat())
     db.commit()
     return True
 
@@ -103,11 +91,5 @@ def token_para(user) -> str:
 
 
 def consumir_uso_ia(db: Session, hoy: date) -> bool:
-    """Cuenta un uso de Gemini de la demo. False si ya se alcanzó el límite de hoy (fecha de Bogotá)."""
-    fecha, _, usos = (_leer(db, _CLAVE_USOS_IA) or "").partition(":")
-    usos = int(usos) if fecha == hoy.isoformat() and usos.isdigit() else 0
-    if usos >= LIMITE_IA_DIARIO:
-        return False
-    _guardar(db, _CLAVE_USOS_IA, f"{hoy.isoformat()}:{usos + 1}")
-    db.commit()
-    return True
+    """Cuenta un uso de Gemini de la demo (tareas y consejos). False si ya se agotó hoy (Bogotá)."""
+    return estado.consumir_cuota(db, _CLAVE_USOS_IA, LIMITE_IA_DIARIO, hoy)

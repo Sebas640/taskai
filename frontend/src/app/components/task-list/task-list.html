@@ -106,9 +106,13 @@
 
         <h3 class="task-title">{{ task.title }}</h3>
 
-        <p *ngIf="task.ai_analysis" class="ai-analysis">
-          🤖 <strong>Análisis IA:</strong> {{ task.ai_analysis }}
-        </p>
+        <div *ngIf="task.ai_analysis" class="ai-analysis" [class.pensando]="regenerandoId === task.id">
+          <p>🤖 <strong>Análisis IA:</strong> {{ task.ai_analysis }}</p>
+          <button type="button" class="btn-consejo" (click)="pedirOtroConsejo(task)"
+                  [disabled]="regenerandoId !== null" title="Pedir a la IA un consejo distinto">
+            {{ regenerandoId === task.id ? 'Pensando…' : '🔄 Otro consejo' }}
+          </button>
+        </div>
 
         <div class="card-footer">
           @let fecha = task.due_date | fechaLegible: task.completed;

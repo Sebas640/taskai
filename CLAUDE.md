@@ -129,6 +129,18 @@ This is the core of the product and the least obvious part of the codebase — s
      have no date.
    - The card label ("Cada lunes", "Cada mes, el día 5") comes from `models/recurrencia.ts`.
    - Each occurrence is a normal task, so reminders work unchanged.
+9. **"🔄 Otro consejo"** calls `POST /api/tasks/{id}/consejo` (`regenerar_consejo`). That makes a
+   separate Gemini call with the small `ConsejoIA` schema.
+   - The prompt carries title, category, priority, date and recurrence, plus the **previous advice**
+     with an instruction to propose a different approach.
+   - On any failure the old advice stays: Gemini errors go through the shared
+     `error_de_gemini(e)` (429/503/502), and an empty or broken answer gives 502.
+   - Quota: 20 per user per Bogotá day via `estado.consumir_cuota(db, "consejos:<id>", …)`. The demo
+     instead spends its shared 15/day AI budget.
+   - The endpoint is a sync `def`, so FastAPI runs it in the threadpool. Gemini can take close to a
+     minute, so the request carries `SIN_AVISO_LENTO`: the button already shows "Pensando…" and the
+     "servidor activándose" toast would mislead.
+   - `estado.py` is the shared `app_state` key/value helper, also used by `demo.py`.
 
 ### Database (Neon) and email reminders (GitHub Actions)
 
@@ -351,5 +363,5 @@ same click would unlock *and then* toggle, muting the user who just asked for so
   the 72 MB `PROYECTO_COMPLETO.txt` out of it.
 - `angular.json` `anyComponentStyle` budget was raised to 8kB/16kB because `landing.scss` (now
   12.6 kB) broke the default 8 kB error ceiling. Production builds still warn for it and for
-  `task-list.scss` (10.3 kB, after the edit form, demo banner and recurrence label). These are
+  `task-list.scss` (10.9 kB, after the edit form, demo banner, recurrence label and advice button). These are
   warnings only; the error ceiling is 16 kB.

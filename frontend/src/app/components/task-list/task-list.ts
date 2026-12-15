@@ -138,6 +138,29 @@ export class TaskListComponent implements OnInit {
     });
   }
 
+  // Pedir otro consejo a la IA (uno a la vez: cada petición gasta cuota de Gemini)
+  regenerandoId: number | null = null;
+
+  pedirOtroConsejo(task: Task): void {
+    if (this.regenerandoId !== null) return;
+    this.regenerandoId = task.id;
+    this.taskService.regenerarConsejo(task.id).subscribe({
+      next: (actualizada) => {
+        this.tasks = this.tasks.map(t => (t.id === actualizada.id ? actualizada : t));
+        this.regenerandoId = null;
+        this.cdr.markForCheck();
+        this.notify.success('🤖 Nuevo consejo listo');
+      },
+      error: (err) => {
+        this.regenerandoId = null;
+        this.cdr.markForCheck();
+        // 429 (límite o cuota), 503 (IA saturada), 502…: el backend explica el motivo en español.
+        const motivo = typeof err?.error?.detail === 'string' ? err.error.detail : null;
+        this.notify.error(motivo ? `⏳ ${motivo}` : '❌ No se pudo obtener otro consejo');
+      }
+    });
+  }
+
   startEdit(task: Task): void {
     this.editingId = task.id;
     this.draft = {

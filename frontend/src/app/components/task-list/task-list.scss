@@ -227,8 +227,23 @@
       font-size: 0.85rem;
       line-height: 1.5;
 
+      p { margin: 0; }
+
       strong {
         color: v.$blue-pale;
+      }
+
+      &.pensando p { opacity: 0.5; }
+
+      .btn-consejo {
+        @include m.btn-base;
+        margin-top: 0.4rem;
+        padding: 0.2rem 0.5rem;
+        background: transparent;
+        color: v.$blue-light;
+        font-size: 0.75rem;
+
+        &:hover:not(:disabled) { background: rgba(59, 130, 246, 0.18); }
       }
     }
 

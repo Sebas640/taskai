@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SIN_AVISO_LENTO } from '../interceptors/slow-server.interceptor';
 import { Observable } from 'rxjs';
 import { Task, TaskCreateRequest, TaskUpdateRequest, ToggleResponse } from '../models/task';
 import { environment } from '../../environments/environment';
@@ -30,6 +31,13 @@ export class TaskService {
   // PUT: Actualización manual
   updateTask(id: number, taskData: TaskUpdateRequest): Observable<Task> {
     return this.http.put<Task>(`${this.apiUrl}/tasks/${id}`, taskData);
+  }
+
+  // POST: pedir otro consejo a la IA (devuelve la tarea con el consejo nuevo). Gemini puede tardar:
+  // el botón ya dice "Pensando…", así que no se muestra el aviso de "servidor activándose".
+  regenerarConsejo(id: number): Observable<Task> {
+    return this.http.post<Task>(`${this.apiUrl}/tasks/${id}/consejo`, {},
+      { context: new HttpContext().set(SIN_AVISO_LENTO, true) });
   }
 
   // DELETE: Eliminar tarea
