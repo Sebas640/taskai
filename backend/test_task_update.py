@@ -49,7 +49,7 @@ ENVIADO = datetime(2026, 11, 27, 18, 0)
 
 def tarea(**cambios):
     base = dict(id=7, title="Revisar informe", due_date="2026-12-01", category="Trabajo", priority="Media",
-                completed=False, ai_analysis="Empieza hoy.", owner_id=1,
+                completed=False, ai_analysis="Empieza hoy.", owner_id=1, recurrence=None,
                 reminder_day_before_sent_at=ENVIADO, reminder_same_day_sent_at=ENVIADO)
     return SimpleNamespace(**{**base, **cambios})
 

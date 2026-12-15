@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey, DateTime
@@ -75,6 +76,9 @@ class Task(Base):
     reminder_day_before_sent_at = Column(DateTime, nullable=True)
     reminder_same_day_sent_at = Column(DateTime, nullable=True)
 
+    # 'diaria', 'semanal', 'mensual' o None (ver recurrencia.py). Columna añadida con migrations/002.
+    recurrence = Column(String(20), nullable=True)
+
     # Clave foránea para asociar la tarea al usuario creador
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     owner = relationship("User", back_populates="tasks")
@@ -109,9 +113,30 @@ class AppState(Base):
     value = Column(String(255), nullable=True)
 
 
+MIGRACIONES = Path(__file__).parent / "migrations"
+
+
+def aplicar_migraciones(motor=None) -> list[str]:
+    """Ejecuta, en orden, los .sql de migrations/ (todos idempotentes: ADD COLUMN IF NOT EXISTS…).
+
+    create_all crea tablas nuevas pero nunca añade columnas a las existentes; estas migraciones sí.
+    Solo en PostgreSQL: SQLite (tests) crea las tablas ya completas desde los modelos.
+    """
+    motor = motor or engine
+    if motor.dialect.name != "postgresql":
+        return []
+    aplicadas = []
+    with motor.begin() as conn:
+        for archivo in sorted(MIGRACIONES.glob("*.sql")):
+            conn.exec_driver_sql(archivo.read_text(encoding="utf-8"))
+            aplicadas.append(archivo.name)
+    return aplicadas
+
+
 def create_db():
-    """Genera físicamente las tablas en el servidor PostgreSQL si no existen."""
+    """Crea las tablas que falten y aplica las migraciones de columnas."""
     Base.metadata.create_all(bind=engine)
+    aplicar_migraciones()
 
 # Función para inyectar la sesión de base de datos en los endpoints
 def get_db():

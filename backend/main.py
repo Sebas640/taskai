@@ -18,6 +18,7 @@ load_dotenv()
 import database
 import date_resolver
 import demo
+import recurrencia
 import recuperacion
 from database import get_db
 import schemas
@@ -64,6 +65,16 @@ class TaskUpdate(BaseModel):
     category: Optional[str] = Field(default=None, max_length=100)
     priority: Optional[str] = None
     completed: Optional[bool] = None
+    recurrence: Optional[str] = None  # 'diaria' | 'semanal' | 'mensual'; null o "" = no se repite
+
+    @field_validator("recurrence")
+    @classmethod
+    def recurrencia_valida(cls, v: Optional[str]):
+        if v is None or not v.strip():
+            return None
+        if v.strip() not in recurrencia.RECURRENCIAS:
+            raise ValueError("La repetición debe ser diaria, semanal o mensual.")
+        return v.strip()
 
     @field_validator("title", "category")
     @classmethod
@@ -122,6 +133,26 @@ class CompleteTaskResponse(BaseModel):
     priority: str
     ai_analysis: str
     completed: Optional[bool]
+    recurrence: Optional[str] = None
+
+
+class ToggleTaskResponse(CompleteTaskResponse):
+    # Al completar una tarea recurrente: la repetición siguiente, recién creada.
+    siguiente: Optional[CompleteTaskResponse] = None
+
+
+def serializar(t: database.Task) -> dict:
+    """La forma única en que la API devuelve una tarea (antes cada endpoint la armaba a mano)."""
+    return {
+        "id": t.id,
+        "title": t.title,
+        "due_date": t.due_date or None,
+        "category": t.category or "General",
+        "priority": t.priority or "Media",
+        "ai_analysis": t.ai_analysis or "Sin análisis registrado.",
+        "completed": bool(t.completed),
+        "recurrence": t.recurrence,
+    }
 
 
 # Modelos en orden de preferencia. En el plan gratuito cada modelo tiene su propia cuota, así que si
@@ -266,23 +297,11 @@ def list_tasks(
         database.Task.owner_id == current_user.id
     ).order_by(database.Task.id.desc()).all()
 
-    return [
-        {
-            "id": t.id,
-            "title": t.title,
-            "due_date": t.due_date if t.due_date else None,
-            "category": t.category if t.category else "General",
-            "priority": t.priority if t.priority else "Media",
-            "ai_analysis": t.ai_analysis if hasattr(t, "ai_analysis") and t.ai_analysis else "Sin análisis registrado.",
-            # <-- RETORNA LO DE LA BD
-            "completed": t.completed if t.completed is not None else False
-        }
-        for t in tasks
-    ]
+    return [serializar(t) for t in tasks]
 
 
 # 2. ENDPOINT PARA MARCAR COMO COMPLETADA (TOGGLE)
-@app.patch("/api/tasks/{task_id}/toggle", response_model=CompleteTaskResponse, tags=["Tareas"])
+@app.patch("/api/tasks/{task_id}/toggle", response_model=ToggleTaskResponse, tags=["Tareas"])
 async def toggle_task_status(
         task_id: int,
         db: Session = Depends(get_db),
@@ -300,28 +319,30 @@ async def toggle_task_status(
         )
 
     try:
-        # Forzamos la actualización usando tipos nativos de Python
-        current_status = bool(task.completed) if task.completed is not None else False
-        task.completed = not current_status
+        task.completed = not bool(task.completed)
+
+        # Completar una tarea recurrente crea la repetición siguiente; la serie continúa en ella y la
+        # completada deja de repetirse (así desmarcarla y volver a marcarla no crea duplicados).
+        siguiente = None
+        if task.completed and task.recurrence:
+            hoy = date_resolver.hoy_en_bogota()
+            base = date.fromisoformat(task.due_date) if task.due_date else hoy
+            siguiente = database.Task(
+                owner_id=task.owner_id, title=task.title, category=task.category, priority=task.priority,
+                ai_analysis=task.ai_analysis, completed=False, recurrence=task.recurrence,
+                due_date=recurrencia.siguiente(base, task.recurrence, hoy).isoformat())
+            task.recurrence = None
+            db.add(siguiente)
 
         db.commit()
         db.refresh(task)
-
-        return {
-            "id": task.id,
-            "title": task.title,
-            "due_date": task.due_date if task.due_date else None,
-            "category": task.category,
-            "priority": task.priority,
-            "completed": task.completed,
-            "ai_analysis": task.ai_analysis if hasattr(task, "ai_analysis") and task.ai_analysis else "Sin análisis."
-        }
-    except Exception as e:
+        if siguiente:
+            db.refresh(siguiente)
+        return {**serializar(task), "siguiente": serializar(siguiente) if siguiente else None}
+    except Exception:
         db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error interno al modificar la columna booleana: {str(e)}"
-        )
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail="No se pudo cambiar el estado de la tarea.")
 
 
 # 3. ENDPOINT PARA ACTUALIZACIÓN MANUAL COMPLETA (PUT)
@@ -343,11 +364,20 @@ async def update_task_manual(
             detail=f"La tarea con ID {task_id} no existe."
         )
 
-    try:
-        # Extraemos los datos enviados en el JSON omitiendo los que no se enviaron
-        update_data = payload.model_dump(exclude_unset=True)
+    # Extraemos los datos enviados en el JSON omitiendo los que no se enviaron
+    update_data = payload.model_dump(exclude_unset=True)
 
+    # Una tarea que se repite necesita una fecha desde la que repetirse.
+    fecha_final = update_data["due_date"] if "due_date" in update_data else task.due_date
+    recurrencia_final = update_data["recurrence"] if "recurrence" in update_data else task.recurrence
+    if recurrencia_final and not fecha_final:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=[{"msg": "Una tarea que se repite necesita una fecha."}])
+
+    try:
         # Actualizamos campo por campo de forma segura
+        if "recurrence" in update_data:
+            task.recurrence = update_data["recurrence"]
         if "title" in update_data:
             task.title = update_data["title"]
         if "due_date" in update_data:
@@ -365,17 +395,7 @@ async def update_task_manual(
 
         db.commit()
         db.refresh(task)
-
-        # Retornamos la estructura exacta que espera Pydantic
-        return {
-            "id": task.id,
-            "title": task.title,
-            "due_date": task.due_date if task.due_date else None,
-            "category": task.category,
-            "priority": task.priority,
-            "completed": task.completed if task.completed is not None else False,
-            "ai_analysis": task.ai_analysis if hasattr(task, "ai_analysis") and task.ai_analysis else "Sin análisis."
-        }
+        return serializar(task)
     except Exception:
         db.rollback()
         traceback.print_exc()  # el detalle va al log del servidor, no al cliente
@@ -431,6 +451,15 @@ async def process_and_save(
         today = date_resolver.hoy_en_bogota()  # no datetime.now(): en la nube el servidor está en UTC
         resolved = date_resolver.resolve_date(payload.text, today)
 
+        # Repetición ("todos los lunes", "el 5 de cada mes"), también por reglas. Su primera fecha
+        # manda sobre la general ("todos los lunes" dicho un lunes empieza hoy, no dentro de 7 días);
+        # si el texto no concreta el día, vale la fecha resuelta o, en su defecto, hoy.
+        repeticion = recurrencia.detectar(payload.text)
+        if repeticion:
+            primera = recurrencia.primera_fecha(payload.text, repeticion, today)
+            if primera or not resolved:
+                resolved = date_resolver.ResolvedDate(primera or today, f"primera repetición ({repeticion})")
+
         if resolved:
             iso = resolved.value.isoformat()
             date_instruction = (
@@ -459,6 +488,9 @@ async def process_and_save(
                     f"HOY ES: {date_resolver.describe(today)} ({today.isoformat()}).\n"
                     f"{date_instruction}\n"
                     "Si el texto no incluye ninguna referencia de tiempo, deja 'detected_date' como null."
+                    + (f"\nLa tarea se repite {recurrencia.describir(repeticion)}: la aplicación muestra la "
+                       "repetición aparte, así que NO la incluyas en el título (p. ej. 'Ir al gimnasio', no "
+                       "'Ir al gimnasio todos los lunes')." if repeticion else "")
                 )
             ),
         )
@@ -492,6 +524,7 @@ async def process_and_save(
             priority=ai_data["priority"],
             completed=False,  # <-- Nace en falso
             ai_analysis=ai_data["ai_analysis"],
+            recurrence=repeticion,
             owner_id=current_user.id  # Vinculación con el usuario logueado
         )
         db.add(new_task)
@@ -502,16 +535,7 @@ async def process_and_save(
         print(f"=== [3] Guardado en PostgreSQL en: {fin_db - inicio_db:.4f} segundos ===")
         print(f"=== [4] TIEMPO TOTAL: {fin_db - inicio_ia:.2f} segundos ===\n")
 
-        # D. Retornamos la respuesta perfecta combinada para la futura UI
-        return {
-            "id": new_task.id,
-            "title": new_task.title,
-            "due_date": new_task.due_date if new_task.due_date else None,
-            "category": new_task.category,
-            "priority": new_task.priority,
-            "completed": new_task.completed if new_task.completed is not None else False,
-            "ai_analysis": ai_data["ai_analysis"]
-        }
+        return serializar(new_task)
 
     except errors.APIError as e:
         # Todos los modelos fallaron: se avisa con un mensaje comprensible y el motivo real va a la terminal.

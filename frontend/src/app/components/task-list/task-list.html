@@ -73,10 +73,18 @@
             </label>
           </div>
 
-          <label class="field">
-            <span>Fecha <small>(vacía = sin fecha)</small></span>
-            <input type="date" name="due_date" [(ngModel)]="draft.due_date">
-          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Fecha <small>(vacía = sin fecha)</small></span>
+              <input type="date" name="due_date" [(ngModel)]="draft.due_date">
+            </label>
+            <label class="field">
+              <span>Repetir</span>
+              <select name="recurrence" [(ngModel)]="draft.recurrence">
+                <option *ngFor="let o of opcionesRecurrencia" [value]="o.valor">{{ o.etiqueta }}</option>
+              </select>
+            </label>
+          </div>
 
           <div class="edit-actions">
             <button type="button" class="btn-cancel" (click)="cancelEdit()" [disabled]="isSaving">Cancelar</button>
@@ -101,7 +109,12 @@
 
         <div class="card-footer">
           @let fecha = task.due_date | fechaLegible: task.completed;
-          <span class="due-date" [class]="fecha.estado" [attr.title]="task.due_date">📅 {{ fecha.texto }}</span>
+          <div class="when">
+            <span class="due-date" [class]="fecha.estado" [attr.title]="task.due_date">📅 {{ fecha.texto }}</span>
+            @if (describirRecurrencia(task.recurrence, task.due_date); as repeticion) {
+              <span class="recurrence" title="Al completarla se crea la siguiente">🔁 {{ repeticion }}</span>
+            }
+          </div>
 
           <div class="actions">
             <button type="button" (click)="toggleStatus(task)" class="btn-status" [class.btn-completed]="task.completed">

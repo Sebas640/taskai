@@ -28,7 +28,7 @@ MENSAJE_LIMITE_IA = ("La cuenta de demostración ya usó sus tareas con IA de ho
 _CLAVE_REINICIO = "demo_reiniciada_en"
 _CLAVE_USOS_IA = "demo_usos_ia"
 
-# (días desde hoy o None, título, categoría, prioridad, completada, consejo de la IA)
+# (días desde hoy o None, título, categoría, prioridad, completada, consejo de la IA[, repetición])
 TAREAS_EJEMPLO = [
     (-2, "Pagar la factura de internet", "Finanzas", "Alta", False,
      "Págala hoy mismo para evitar recargos y cortes del servicio."),
@@ -36,6 +36,8 @@ TAREAS_EJEMPLO = [
      "Revisa primero las cifras clave y deja el formato para el final."),
     (1, "Cita con el dentista a las 4 de la tarde", "Salud", "Media", False,
      "Sal con 15 minutos de margen y lleva tu documento de identidad."),
+    (2, "Ir al gimnasio", "Salud", "Media", False,
+     "Prepara la ropa la noche anterior: quitar fricción hace que sea más fácil no saltárselo.", "semanal"),
     (4, "Estudiar para el examen de cálculo", "Estudio", "Alta", False,
      "Divide el temario en bloques de 25 minutos y empieza por los ejercicios más difíciles."),
     (9, "Preparar la presentación del proyecto final", "Trabajo", "Media", False,
@@ -85,10 +87,10 @@ def reiniciar_si_toca(db: Session, user, ahora: datetime, hoy: date) -> bool:
     db.query(database.Task).filter(database.Task.owner_id == user.id).delete(synchronize_session=False)
     # Al revés: el panel muestra primero las más recientes, así la vencida, la de hoy y la de mañana
     # quedan arriba, en el orden de la lista.
-    for dias, titulo, categoria, prioridad, completada, consejo in reversed(TAREAS_EJEMPLO):
+    for dias, titulo, categoria, prioridad, completada, consejo, *repeticion in reversed(TAREAS_EJEMPLO):
         db.add(database.Task(
             owner_id=user.id, title=titulo, category=categoria, priority=prioridad,
-            completed=completada, ai_analysis=consejo,
+            completed=completada, ai_analysis=consejo, recurrence=(repeticion or [None])[0],
             due_date=(hoy + timedelta(days=dias)).isoformat() if dias is not None else None))
     _guardar(db, _CLAVE_REINICIO, ahora.isoformat())
     db.commit()

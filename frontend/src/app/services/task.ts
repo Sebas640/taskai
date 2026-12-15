@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Task, TaskCreateRequest, TaskUpdateRequest } from '../models/task';
+import { Task, TaskCreateRequest, TaskUpdateRequest, ToggleResponse } from '../models/task';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -23,8 +23,8 @@ export class TaskService {
   }
 
   // PATCH: Cambiar estado (completed)
-  toggleTaskStatus(id: number, completed: boolean): Observable<Task> {
-    return this.http.patch<Task>(`${this.apiUrl}/tasks/${id}/toggle`, { completed });
+  toggleTaskStatus(id: number, completed: boolean): Observable<ToggleResponse> {
+    return this.http.patch<ToggleResponse>(`${this.apiUrl}/tasks/${id}/toggle`, { completed });
   }
 
   // PUT: Actualización manual

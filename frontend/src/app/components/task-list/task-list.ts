@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../services/task';
 import { NotificationService } from '../../services/notification';
-import { Task, TaskUpdateRequest } from '../../models/task';
+import { Recurrencia, Task, TaskUpdateRequest } from '../../models/task';
+import { OPCIONES_RECURRENCIA, describirRecurrencia } from '../../models/recurrencia';
+import { describirFecha } from '../../models/fecha-legible';
 import { TaskFormComponent } from '../task-form/task-form';
 import { TaskFiltersComponent } from '../task-filters/task-filters';
 import { FechaLegiblePipe } from '../../pipes/fecha-legible.pipe';
@@ -16,6 +18,7 @@ interface TaskDraft {
   due_date: string;
   category: string;
   priority: string;
+  recurrence: Recurrencia | '';  // '' = no se repite
 }
 
 const PRIORIDADES = ['Alta', 'Media', 'Baja'];
@@ -41,7 +44,9 @@ export class TaskListComponent implements OnInit {
   // Edición: solo una tarjeta a la vez.
   readonly prioridades = PRIORIDADES;
   editingId: number | null = null;
-  draft: TaskDraft = { title: '', due_date: '', category: '', priority: 'Media' };
+  draft: TaskDraft = { title: '', due_date: '', category: '', priority: 'Media', recurrence: '' };
+  readonly opcionesRecurrencia = OPCIONES_RECURRENCIA;
+  readonly describirRecurrencia = describirRecurrencia;
   isSaving = false;
 
   // Pone el cursor en el título en cuanto aparece el formulario de edición.
@@ -112,18 +117,17 @@ export class TaskListComponent implements OnInit {
   toggleStatus(task: Task): void {
     const updatedStatus = !task.completed;
     this.taskService.toggleTaskStatus(task.id, updatedStatus).subscribe({
-      next: (updatedTask) => {
-        // Reasignamos la tarea dentro del arreglo para forzar la reactividad
-        const index = this.tasks.findIndex(t => t.id === updatedTask.id);
-        if (index !== -1) {
-          this.tasks[index] = { ...updatedTask };
-        }
+      next: ({ siguiente, ...updatedTask }) => {
+        // Nueva referencia de la lista y de la tarea para que la vista se actualice
+        this.tasks = this.tasks.map(t => (t.id === updatedTask.id ? updatedTask : t));
+        // Tarea recurrente completada: el backend creó la repetición siguiente.
+        if (siguiente) this.tasks = [siguiente, ...this.tasks];
         this.cdr.markForCheck();
 
         this.notify.success(
-          updatedTask.completed
-            ? '✅ Tarea marcada como completada'
-            : '📌 Tarea marcada como pendiente'
+          siguiente
+            ? `✅ Completada. 🔁 Próxima: ${describirFecha(siguiente.due_date).texto}`
+            : updatedTask.completed ? '✅ Tarea marcada como completada' : '📌 Tarea marcada como pendiente'
         );
       },
       error: (err) => {
@@ -141,6 +145,7 @@ export class TaskListComponent implements OnInit {
       category: task.category,
       // Tareas antiguas pueden traer una prioridad fuera de la lista: se propone "Media".
       priority: PRIORIDADES.includes(task.priority) ? task.priority : 'Media',
+      recurrence: task.recurrence ?? '',
     };
   }
 
@@ -164,6 +169,12 @@ export class TaskListComponent implements OnInit {
     if (this.draft.priority !== task.priority) cambios.priority = this.draft.priority;
     const dueDate = this.draft.due_date || null;
     if (dueDate !== task.due_date) cambios.due_date = dueDate;
+    const recurrence = this.draft.recurrence || null;
+    if (recurrence !== (task.recurrence ?? null)) cambios.recurrence = recurrence;
+    if (recurrence && !dueDate) {
+      this.notify.error('⚠️ Una tarea que se repite necesita una fecha');
+      return;
+    }
 
     if (Object.keys(cambios).length === 0) {
       this.editingId = null;

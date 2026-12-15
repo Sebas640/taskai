@@ -29,6 +29,8 @@ puede tardar alrededor de un minuto mientras el servidor despierta (la web te av
   [decisiones técnicas](#-decisiones-técnicas-destacadas)). En el panel se muestran igual de
   legibles ("Hoy", "Mañana", "Sábado 5 de diciembre") y las vencidas se resaltan en rojo.
 - **Consejo de la IA** personalizado para cada tarea.
+- **Tareas recurrentes**: "ir al gimnasio todos los lunes", "pagar el arriendo el 5 de cada mes"…
+  Al completar una, se crea sola la siguiente (nunca en una fecha ya pasada).
 - **Búsqueda y filtros**: por texto (sin importar tildes), estado, categoría y prioridad, y orden por
   fecha límite o prioridad.
 - **Edición manual** de título, categoría, prioridad y fecha desde la propia tarjeta; si cambia la
@@ -152,15 +154,15 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ## 🧪 Tests
 
 ```bash
-cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset test_demo -v   # 65 tests
+cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset test_demo test_recurrencia -v   # 80 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 12 tests
-cd frontend && npx ng test --watch=false                                                       # 45 tests (Vitest)
+cd frontend && npx ng test --watch=false                                                       # 49 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 122 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 141 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -187,7 +189,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 122 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 141 tests en cada push, y el backend solo se despliega si pasan
 
 ## 🙏 Créditos
 

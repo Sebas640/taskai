@@ -87,8 +87,9 @@ This is the core of the product and the least obvious part of the codebase — s
    so Gemini returns schema-conformant JSON rather than prose. Editing the Pydantic field
    `description` strings is how you steer the model — they are the prompt.
 3. `GeminiTaskStructure.detected_date` maps to the DB column `Task.due_date`; the names differ.
-4. Every task endpoint returns a **hand-built dict**, not the ORM object (`CompleteTaskResponse`
-   has no `from_attributes`). Adding a column means updating each endpoint's return dict.
+4. Every task endpoint returns **`serializar(task)`** in `main.py`, the single place that turns a
+   `Task` into the API dict (`CompleteTaskResponse` has no `from_attributes`). Adding a column means
+   updating `serializar` and `CompleteTaskResponse`.
 5. **Manual edits** go through `PUT /api/tasks/{id}`. The task card's ✏️ button turns it into an
    inline form in `task-list`, and the form sends only the fields that changed. `TaskUpdate`
    validates the input:
@@ -111,6 +112,23 @@ This is the core of the product and the least obvious part of the codebase — s
    - A past date on a pending task is marked "(vencida)" in red.
    - Never parse `due_date` with `new Date("YYYY-MM-DD")`. That means UTC midnight, which is the
      previous day in Bogotá (UTC-5). Build the date from its year, month and day parts.
+8. **Recurring tasks** (`backend/recurrencia.py`). `Task.recurrence` holds `'diaria'`,
+   `'semanal'`, `'mensual'` or NULL.
+   - Detection is rule-based, like dates. `process_and_save` calls `recurrencia.detectar(text)`
+     ("todos los lunes", "cada día", "el 5 de cada mes"), and `primera_fecha` overrides the resolved
+     date. That first date includes today, so "todos los lunes" said on a Monday starts today. With
+     no day given, it uses the resolved date or today. The prompt tells Gemini to leave the
+     repetition out of the title.
+   - Toggling a recurring task to completed creates the next occurrence via
+     `recurrencia.siguiente()`. The next date is never in the past, and monthly keeps the original
+     day (31 Jan → 28 Feb → 31 Mar). The completed task's `recurrence` is cleared so the series lives
+     on in the new task, which makes un-checking and re-checking safe from duplicates.
+   - The toggle response is `ToggleTaskResponse`, whose `siguiente` field carries the new task;
+     `task-list` prepends it.
+   - `PUT` accepts `recurrence` (null or `""` clears it). It returns 422 if a repeating task would
+     have no date.
+   - The card label ("Cada lunes", "Cada mes, el día 5") comes from `models/recurrencia.ts`.
+   - Each occurrence is a normal task, so reminders work unchanged.
 
 ### Database (Neon) and email reminders (GitHub Actions)
 
@@ -294,8 +312,12 @@ same click would unlock *and then* toggle, muting the user who just asked for so
 - Config comes only from `backend/.env` (template: `backend/.env.example`). `database.py` and `auth.py`
   raise at import if `DATABASE_URL` or `SECRET_KEY` is missing. There are deliberately no fallbacks.
   Never reintroduce credentials in code.
-- No migrations framework — `Base.metadata.create_all` only, which never alters existing tables.
-  Hand-written, idempotent SQL lives in `backend/migrations/` and must be applied manually.
+- There is no migrations framework. `Base.metadata.create_all` creates new tables but never alters
+  existing ones. Column changes are hand-written SQL files in `backend/migrations/`:
+  - They **must be idempotent** (`ADD COLUMN IF NOT EXISTS`).
+  - `database.aplicar_migraciones()` runs them all, in filename order, on every startup, but only on
+    PostgreSQL. So Render applies a new file to Neon before serving the code that needs it.
+  - SQLite (tests) builds full tables from the models instead.
 - `due_date` is `String(50)` holding `YYYY-MM-DD`, not a `Date`. Sorting/filtering by date is
   string-based.
 - The git repo is at the project root. The root `.gitignore` keeps `.env`, `.venv/`, `.claude/` and

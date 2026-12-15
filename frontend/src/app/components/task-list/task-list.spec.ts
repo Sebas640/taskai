@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { TaskListComponent } from './task-list';
 import { Task } from '../../models/task';
 import { environment } from '../../../environments/environment';
+import { NotificationService } from '../../services/notification';
 
 const TAREA: Task = {
   id: 7, title: 'Revisar informe', due_date: '2026-12-01', category: 'Trabajo', priority: 'Urgente',
@@ -39,7 +40,7 @@ describe('TaskListComponent', () => {
 
   it('al editar propone "Media" si la prioridad guardada no es válida', () => {
     component.startEdit(TAREA);
-    expect(component.draft).toEqual({ title: 'Revisar informe', due_date: '2026-12-01', category: 'Trabajo', priority: 'Media' });
+    expect(component.draft).toEqual({ title: 'Revisar informe', due_date: '2026-12-01', category: 'Trabajo', priority: 'Media', recurrence: '' });
   });
 
   it('guarda solo los campos que cambiaron y actualiza la tarjeta', () => {
@@ -74,6 +75,33 @@ describe('TaskListComponent', () => {
     await fixture.whenStable();
     expect(html.querySelectorAll('.task-card').length).toBe(0);
     expect(html.textContent).toContain('Ninguna tarea coincide');
+  });
+
+  it('al completar una recurrente añade la repetición siguiente y la anuncia', () => {
+    const gym: Task = { ...TAREA, id: 7, recurrence: 'semanal', priority: 'Media' };
+    component.tasks = [gym];
+    component.toggleStatus(gym);
+    const siguiente: Task = { ...gym, id: 8, due_date: '2026-12-08' };
+    backend.expectOne(`${url}/7/toggle`).flush({ ...gym, completed: true, recurrence: null, siguiente });
+
+    expect(component.tasks.map(t => t.id)).toEqual([8, 7]);
+    expect(component.tasks[1].completed).toBe(true);
+    expect(TestBed.inject(NotificationService).current()?.text).toContain('Próxima');
+  });
+
+  it('envía la repetición al editar y exige fecha para repetir', () => {
+    const normal = { ...TAREA, priority: 'Media' };
+    component.startEdit(normal);
+    component.draft.recurrence = 'mensual';
+    component.saveEdit(normal);
+    expect(backend.expectOne(`${url}/7`).request.body).toEqual({ recurrence: 'mensual' });
+
+    component.startEdit(normal);
+    component.draft.recurrence = 'semanal';
+    component.draft.due_date = '';
+    component.saveEdit(normal);
+    backend.expectNone(`${url}/7`);
+    expect(component.editingId).toBe(7);
   });
 
   it('no envía un título vacío', () => {
