@@ -41,7 +41,8 @@ puede tardar alrededor de un minuto mientras el servidor despierta (la web te av
 
 ## 📸 Capturas
 
-**Panel de tareas** — prioridades por color, tareas completadas, consejo de la IA en cada tarjeta:
+**Panel de tareas** (cuenta de demostración) — búsqueda y filtros, fechas legibles con las vencidas en
+rojo, prioridades por color y el consejo de la IA en cada tarjeta:
 
 ![Panel de tareas](docs/capturas/panel.png)
 
