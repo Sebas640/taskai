@@ -18,7 +18,6 @@ import database
 # Límite de solicitudes por usuario, para que nadie pueda inundar de correos a otra persona.
 ESPERA_ENTRE_SOLICITUDES = timedelta(minutes=2)
 MAX_SOLICITUDES_POR_DIA = 5
-LONGITUD_MINIMA_CONTRASENA = 8
 
 MENSAJE_SOLICITUD = ("Si el correo está registrado, en uno o dos minutos te llegará un enlace para "
                      "crear una contraseña nueva. Revisa también la carpeta de spam.")

@@ -14,6 +14,7 @@ import auth
 import database
 import main
 import recuperacion
+import schemas
 
 CORREO = "ana@example.com"
 
@@ -118,6 +119,28 @@ class RestablecerTest(Base):
     def test_contrasena_demasiado_corta(self):
         with self.assertRaises(ValidationError):
             main.ResetPasswordRequest(token="x", new_password="1234567")
+
+
+class ReglasContrasenaTest(Base):
+    """Las mismas reglas en el registro y al restablecer: de 8 caracteres a 72 bytes (límite de bcrypt)."""
+
+    def test_registro_exige_minimo_8_caracteres(self):
+        with self.assertRaises(ValidationError) as ctx:
+            schemas.UserCreate(email="b@example.com", password="1234567")
+        self.assertIn("al menos 8", str(ctx.exception))
+        self.assertEqual(schemas.UserCreate(email="b@example.com", password="12345678").password, "12345678")
+
+    def test_maximo_72_bytes_cuenta_bytes_no_letras(self):
+        schemas.UserCreate(email="b@example.com", password="a" * 72)
+        for larga in ("a" * 73, "ñ" * 37):  # 37 eñes = 74 bytes en UTF-8
+            with self.assertRaises(ValidationError, msg=larga):
+                schemas.UserCreate(email="b@example.com", password=larga)
+            with self.assertRaises(ValidationError, msg=larga):
+                main.ResetPasswordRequest(token="x", new_password=larga)
+
+    def test_registro_valido_guarda_la_cuenta(self):
+        nuevo = main.register(schemas.UserCreate(email="b@example.com", password="clave-segura-1"), self.db)
+        self.assertTrue(auth.verify_password("clave-segura-1", nuevo.hashed_password))
 
 
 class LanzarEnvioTest(unittest.TestCase):

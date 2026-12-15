@@ -4,8 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { NotificationService } from '../../services/notification';
-
-export const LONGITUD_MINIMA_CONTRASENA = 8;  // la misma regla que el backend
+import { LONGITUD_MINIMA_CONTRASENA, validarContrasena } from '../../models/auth';
 
 /** /restablecer?token=…: el enlace del correo. Pide la contraseña nueva y la guarda. */
 @Component({
@@ -43,8 +42,9 @@ export class RestablecerComponent implements OnInit {
 
   onSubmit(): void {
     if (this.isLoading()) return;
-    if (this.password.length < this.minimo) {
-      this.errorMessage.set(`La contraseña debe tener al menos ${this.minimo} caracteres.`);
+    const problema = validarContrasena(this.password);
+    if (problema) {
+      this.errorMessage.set(problema);
       return;
     }
     if (this.password !== this.confirmacion) {

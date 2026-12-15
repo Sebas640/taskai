@@ -54,7 +54,9 @@
           [disabled]="isLoading"
           autocomplete="new-password"
           required
+          [attr.minlength]="minimo"
         />
+        <span class="field-hint">Mínimo {{ minimo }} caracteres.</span>
       </div>
 
       <div *ngIf="errorMessage" class="error-box">{{ errorMessage }}</div>

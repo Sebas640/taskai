@@ -203,15 +203,7 @@ class ForgotPasswordRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=1, max_length=200)
-    new_password: str = Field(max_length=128)
-
-    @field_validator("new_password")
-    @classmethod
-    def contrasena_suficiente(cls, v: str):
-        if len(v) < recuperacion.LONGITUD_MINIMA_CONTRASENA:
-            raise ValueError(
-                f"La contraseña debe tener al menos {recuperacion.LONGITUD_MINIMA_CONTRASENA} caracteres.")
-        return v
+    new_password: schemas.Contrasena
 
 
 @app.post("/api/auth/forgot-password", status_code=status.HTTP_202_ACCEPTED, tags=["Autenticación"])

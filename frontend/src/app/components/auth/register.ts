@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { NotificationService } from '../../services/notification';
+import { LONGITUD_MINIMA_CONTRASENA, validarContrasena } from '../../models/auth';
 
 @Component({
   selector: 'app-register',
@@ -18,6 +19,7 @@ export class RegisterComponent {
   password = '';
   errorMessage = '';
   isLoading = false;
+  readonly minimo = LONGITUD_MINIMA_CONTRASENA;
 
   private authService = inject(AuthService);
   private notify = inject(NotificationService);
@@ -26,6 +28,12 @@ export class RegisterComponent {
 
   onRegister(): void {
     if (this.isLoading) return;
+
+    const problema = validarContrasena(this.password);
+    if (problema) {
+      this.errorMessage = problema;
+      return;
+    }
 
     this.isLoading = true;
     this.errorMessage = '';
@@ -42,8 +50,14 @@ export class RegisterComponent {
         this.notify.success('🎉 Cuenta creada. Ya puedes iniciar sesión.');
         this.router.navigate(['/login']);
       },
-      error: () => {
-        this.errorMessage = 'No se pudo completar el registro. Inténtalo con otro correo.';
+      error: (err) => {
+        // 400: correo ya registrado; 422: datos no válidos (el backend dice cuál); otro: fallo genérico.
+        const detalle = err?.status === 422 ? err.error?.detail?.[0]?.msg : null;
+        this.errorMessage = err?.status === 400
+          ? 'Ese correo ya está registrado. ¿Quieres iniciar sesión o recuperar tu contraseña?'
+          : detalle
+            ? String(detalle).replace(/^Value error, /, '')
+            : 'No se pudo completar el registro. Inténtalo de nuevo en unos minutos.';
         this.isLoading = false;
         this.cdr.markForCheck();
       }

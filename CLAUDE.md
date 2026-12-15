@@ -203,7 +203,7 @@ The JWT lives in `localStorage` and expires after 24 h.
    via Gmail. It commits only after a successful send, and never prints the token: Actions logs on
    a public repo are public.
 4. `POST /api/auth/reset-password` matches the hash. The link is single-use, and using it marks
-   every pending request of that user as used. Passwords need at least 8 characters.
+   every pending request of that user as used.
    - Existing JWTs are not revoked.
    - `/restablecer` strips the token from the URL with `Location.replaceState`.
 
@@ -211,6 +211,14 @@ All `password_resets` timestamps are naive UTC, matching `datetime.utcnow()`. Th
 `NOW() AT TIME ZONE 'UTC'`. The table is new, so `create_all` creates it with no manual migration.
 Tests: `test_password_reset`, which runs against in-memory SQLite, and
 `automation/test_enviar_recuperacion.py`.
+
+**Password rules** are 8 characters to 72 **bytes** for registration and reset alike.
+- Backend: the `schemas.Contrasena` type, an `Annotated` `AfterValidator`.
+- Frontend: `validarContrasena()` in `models/auth.ts`.
+- The 72-byte cap is bcrypt 5's hard limit: `hashpw` raises on longer input, which used to be a 500.
+  An accented letter counts as 2 bytes.
+- Existing accounts with shorter passwords can still log in; the rule applies only when a password
+  is set.
 
 Every task query filters on `owner_id == current_user.id` — preserve that in new endpoints.
 
