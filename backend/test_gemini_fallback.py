@@ -32,6 +32,7 @@ class FakeDB:
 
 class FakeUser:
     id = 1
+    email = "ana@example.com"  # un usuario normal (no la cuenta demo, que tiene límite de uso)
 
 
 def run_endpoint():

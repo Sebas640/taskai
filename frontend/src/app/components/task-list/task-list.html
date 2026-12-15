@@ -11,8 +11,16 @@
       <h1>🚀 <span>TaskAI</span> · Gestor de Tareas Inteligente</h1>
       <p>Organiza tu día utilizando procesamiento en lenguaje natural impulsado por Gemini.</p>
     </div>
-    <button type="button" (click)="onLogout()" class="btn-logout">Cerrar Sesión</button>
+    <button type="button" (click)="onLogout()" class="btn-logout">{{ esDemo ? 'Salir de la demo' : 'Cerrar Sesión' }}</button>
   </header>
+
+  @if (esDemo) {
+    <div class="demo-banner" role="note">
+      <span>👀 <strong>Estás en la cuenta de demostración.</strong> Prueba lo que quieras: los cambios se borran
+        solos y la IA tiene un límite de tareas al día.</span>
+      <button type="button" (click)="crearCuenta()">Crear mi cuenta gratis</button>
+    </div>
+  }
 
   <!-- Formulario -->
   <main>

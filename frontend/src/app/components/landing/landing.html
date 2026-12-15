@@ -28,7 +28,9 @@
 
     <div class="cta-buttons">
       <a routerLink="/register" class="btn-primary">Empieza Gratis</a>
-      <a routerLink="/login" class="btn-secondary">Ya tengo cuenta</a>
+      <button type="button" class="btn-secondary" (click)="demo.entrar()" [disabled]="demo.entrando()">
+        {{ demo.entrando() ? 'Abriendo la demo…' : '👀 Probar sin registrarse' }}
+      </button>
     </div>
   </header>
 

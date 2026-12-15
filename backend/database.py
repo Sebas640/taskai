@@ -99,6 +99,16 @@ class PasswordReset(Base):
     used_at = Column(DateTime, nullable=True)
 
 
+# --- ESTADO INTERNO DE LA APLICACIÓN ---
+class AppState(Base):
+    """Pares clave/valor pequeños, p. ej. cuándo se reinició la cuenta demo (ver demo.py).
+    Es una tabla nueva: create_all la crea sola, sin migraciones."""
+    __tablename__ = "app_state"
+
+    key = Column(String(100), primary_key=True)
+    value = Column(String(255), nullable=True)
+
+
 def create_db():
     """Genera físicamente las tablas en el servidor PostgreSQL si no existen."""
     Base.metadata.create_all(bind=engine)

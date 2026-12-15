@@ -212,6 +212,25 @@ All `password_resets` timestamps are naive UTC, matching `datetime.utcnow()`. Th
 Tests: `test_password_reset`, which runs against in-memory SQLite, and
 `automation/test_enviar_recuperacion.py`.
 
+**Demo account** (`backend/demo.py`): "👀 Probar sin registrarse" on the landing, plus a link on the
+login page, calls `POST /api/auth/demo` with no credentials.
+- The response is a 2 h JWT for `demo@taskai.invalid`, carrying a `"demo": true` claim.
+  `AuthService.isDemo()` reads that claim, and `task-list` uses it to show a banner and swap
+  "Cerrar Sesión" for "Salir de la demo".
+- On each demo login, `reiniciar_si_toca` replaces the account's tasks with `TAREAS_EJEMPLO` if the
+  last reset was more than 30 min ago, or if the account is empty.
+  - Sample due dates are relative to Bogotá's today: overdue, today, tomorrow and so on.
+  - The tasks are inserted in reverse, so the "most recent" sort shows them in list order.
+  - The reset timestamp lives in the `app_state` key/value table, a new table that `create_all`
+    creates.
+- `process-task` caps the demo at 15 Gemini calls per Bogotá day and returns a Spanish 429 after
+  that.
+- Safeguards:
+  - The `.invalid` domain (RFC 2606) is rejected by `EmailStr`, so nobody can register or request a
+    reset with it. `forgot_password` also skips the demo explicitly.
+  - The password is random and unknown.
+  - `buscar_recordatorios.sql` excludes `%.invalid` users, so reminders never email the demo.
+
 **Password rules** are 8 characters to 72 **bytes** for registration and reset alike.
 - Backend: the `schemas.Contrasena` type, an `Annotated` `AfterValidator`.
 - Frontend: `validarContrasena()` in `models/auth.ts`.

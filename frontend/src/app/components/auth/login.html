@@ -54,6 +54,8 @@
 
     <p class="auth-footer">
       ¿No tienes cuenta? <a routerLink="/register">Regístrate aquí</a>
+      <br />
+      o <a href="" (click)="$event.preventDefault(); demo.entrar()">{{ demo.entrando() ? 'abriendo la demo…' : 'pruébalo sin registrarte' }}</a>
     </p>
   </div>
 </div>

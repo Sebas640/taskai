@@ -14,7 +14,8 @@ correo**, aunque tu ordenador esté apagado.
 
 ### 👉 [Pruébalo aquí: taskai-62j.pages.dev](https://taskai-62j.pages.dev)
 
-Crea una cuenta en segundos y escribe tu primera tarea. El backend está en el plan gratuito de Render:
+**Sin registrarte:** pulsa **"👀 Probar sin registrarse"** y entrarás a una cuenta de demostración con
+tareas de ejemplo (los cambios se reinician solos). O crea tu cuenta en segundos. El backend está en el plan gratuito de Render:
 de 7:00 a 23:00 (hora de Colombia) responde al instante; fuera de ese horario, la primera petición
 puede tardar alrededor de un minuto mientras el servidor despierta (la web te avisa).
 
@@ -150,15 +151,15 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ## 🧪 Tests
 
 ```bash
-cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset -v   # 52 tests
+cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset test_demo -v   # 61 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 12 tests
-cd frontend && npx ng test --watch=false                                                       # 42 tests (Vitest)
+cd frontend && npx ng test --watch=false                                                       # 45 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 106 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 118 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -185,7 +186,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 106 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 118 tests en cada push, y el backend solo se despliega si pasan
 
 ## 🙏 Créditos
 

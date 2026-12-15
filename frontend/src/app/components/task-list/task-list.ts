@@ -72,8 +72,16 @@ export class TaskListComponent implements OnInit {
     this.loadTasks();
   }
 
+  /** Sesión de la cuenta de demostración: se muestra un aviso y la invitación a registrarse. */
+  readonly esDemo = this.authService.isDemo();
+
   onLogout(): void {
     this.authService.logout();
+  }
+
+  /** Desde la demo: cierra esa sesión y lleva al registro. */
+  crearCuenta(): void {
+    this.authService.logout('/register');
   }
 
   // Carga inicial de tareas desde FastAPI

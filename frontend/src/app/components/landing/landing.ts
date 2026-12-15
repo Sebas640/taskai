@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ViewEncapsulation, inject } from '@angula
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FlipSoundService } from '../../services/flip-sound';
+import { DemoService } from '../../services/demo';
 
 interface Slide {
   image: string;
@@ -20,6 +21,8 @@ interface Slide {
 export class LandingComponent implements OnInit, OnDestroy {
   // Sonido de volteo de las tarjetas de características
   readonly flipSound = inject(FlipSoundService);
+  // Botón "Probar sin registrarse"
+  readonly demo = inject(DemoService);
 
   // Imágenes en alta definición de Unsplash
   slides: Slide[] = [

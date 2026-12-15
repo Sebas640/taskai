@@ -20,6 +20,8 @@ candidatas AS (
   JOIN users u ON u.id = t.owner_id
   CROSS JOIN hoy
   WHERE t.completed IS NOT TRUE
+    -- Dominio reservado .invalid (cuenta demo, backend/demo.py): nunca puede recibir correo.
+    AND u.email NOT LIKE '%.invalid'
     AND (
       (t.due_date = to_char(hoy.d + 1, 'YYYY-MM-DD') AND t.reminder_day_before_sent_at IS NULL)
       OR (t.due_date = to_char(hoy.d, 'YYYY-MM-DD') AND t.reminder_same_day_sent_at IS NULL)

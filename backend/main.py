@@ -17,6 +17,7 @@ load_dotenv()
 
 import database
 import date_resolver
+import demo
 import recuperacion
 from database import get_db
 import schemas
@@ -195,6 +196,14 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     return {"access_token": access_token, "token_type": "bearer"}
 
 
+@app.post("/api/auth/demo", response_model=schemas.Token, tags=["Autenticación"])
+def login_demo(db: Session = Depends(get_db)):
+    """Entra a la cuenta de demostración sin registrarse (ver demo.py)."""
+    user = demo.obtener_usuario(db)
+    demo.reiniciar_si_toca(db, user, datetime.utcnow(), date_resolver.hoy_en_bogota())
+    return {"access_token": demo.token_para(user), "token_type": "bearer"}
+
+
 # --- RECUPERACIÓN DE CONTRASEÑA (ver recuperacion.py) ---
 
 class ForgotPasswordRequest(BaseModel):
@@ -215,7 +224,7 @@ def forgot_password(payload: ForgotPasswordRequest, background: BackgroundTasks,
     """
     user = db.query(database.User).filter(database.User.email == payload.email).first()
     ahora = datetime.utcnow()
-    if user and recuperacion.puede_solicitar(db, user.id, ahora):
+    if user and not demo.es_demo(user) and recuperacion.puede_solicitar(db, user.id, ahora):
         solicitud = database.PasswordReset(user_id=user.id, created_at=ahora)
         db.add(solicitud)
         db.commit()
@@ -409,6 +418,9 @@ async def process_and_save(
     """Procesa el texto con IA, lo estructura y lo guarda de forma real en PostgreSQL."""
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="El texto está vacío.")
+    # La demo es pública: se limita su uso diario de Gemini para no agotar la cuota gratuita.
+    if demo.es_demo(current_user) and not demo.consumir_uso_ia(db, date_resolver.hoy_en_bogota()):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=demo.MENSAJE_LIMITE_IA)
 
     try:
         # --- MEDICIÓN DE TIEMPO ---

@@ -16,11 +16,15 @@ export const AVISO_SESION_CADUCADA = '🔒 Tu sesión ha caducado. Inicia sesió
  * verifica la firma: eso lo hace el backend. null si el token no tiene el formato esperado.
  */
 export function tokenExpiresAt(token: string): number | null {
+  const exp = leerPayload(token)?.['exp'];
+  return typeof exp === 'number' ? exp * 1000 : null;
+}
+
+/** Datos del JWT (sin verificar la firma: eso lo hace el backend). null si no se pueden leer. */
+function leerPayload(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split('.')[1];
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-    const exp = JSON.parse(json).exp;
-    return typeof exp === 'number' ? exp * 1000 : null;
+    return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
   } catch {
     return null;
   }
@@ -57,6 +61,19 @@ export class AuthService {
     );
   }
 
+  /** Entra a la cuenta de demostración, sin registrarse (sesión de 2 h, datos que se reinician). */
+  loginDemo(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/auth/demo`, {}).pipe(
+      tap((response) => localStorage.setItem(TOKEN_KEY, response.access_token))
+    );
+  }
+
+  /** ¿La sesión actual es la de la cuenta de demostración? */
+  isDemo(): boolean {
+    const token = this.getToken();
+    return !!token && leerPayload(token)?.['demo'] === true;
+  }
+
   /** Pide el enlace de recuperación. El backend responde igual exista o no el correo. */
   forgotPassword(email: string): Observable<{ detail: string }> {
     return this.http.post<{ detail: string }>(`${this.apiUrl}/auth/forgot-password`, { email });
@@ -69,9 +86,9 @@ export class AuthService {
   }
 
   // Elimina el token de sesión y redirige inmediatamente a la Landing Page
-  logout(): void {
+  logout(destino = '/'): void {
     localStorage.removeItem(TOKEN_KEY);
-    this.router.navigate(['/']);
+    this.router.navigate([destino]);
   }
 
   getToken(): string | null {

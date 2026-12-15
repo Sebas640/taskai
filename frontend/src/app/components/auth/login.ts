@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
 import { NotificationService } from '../../services/notification';
+import { DemoService } from '../../services/demo';
 
 @Component({
   selector: 'app-login',
@@ -18,6 +19,7 @@ export class LoginComponent {
   errorMessage = '';
   isLoading = false;
 
+  readonly demo = inject(DemoService);
   private authService = inject(AuthService);
   private notify = inject(NotificationService);
   private router = inject(Router);
