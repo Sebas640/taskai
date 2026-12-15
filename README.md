@@ -47,7 +47,8 @@ portada. En iPhone, abre la web en Safari y elige **Compartir → "Añadir a pan
 ## 📸 Capturas
 
 **Panel de tareas** (cuenta de demostración) — búsqueda y filtros, fechas legibles con las vencidas en
-rojo, prioridades por color y el consejo de la IA en cada tarjeta:
+rojo, prioridades por color, una tarea recurrente ("Cada jueves") y el consejo de la IA en cada
+tarjeta con su botón **"🔄 Otro consejo"**:
 
 ![Panel de tareas](docs/capturas/panel.png)
 
