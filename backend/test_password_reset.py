@@ -121,6 +121,46 @@ class RestablecerTest(Base):
             main.ResetPasswordRequest(token="x", new_password="1234567")
 
 
+class SesionesTest(Base):
+    """Cambiar la contraseña cierra las sesiones abiertas en todos los dispositivos."""
+
+    def usuario_de(self, token):
+        return auth.get_current_user(token, self.db)
+
+    def no_vale(self, token):
+        with self.assertRaises(HTTPException) as ctx:
+            self.usuario_de(token)
+        self.assertEqual(ctx.exception.status_code, 401)
+
+    def login(self, clave):
+        from fastapi.security import OAuth2PasswordRequestForm
+        form = OAuth2PasswordRequestForm(username=CORREO, password=clave)
+        return main.login(form, self.db)["access_token"]
+
+    def test_la_sesion_abierta_deja_de_valer_al_restablecer_la_contrasena(self):
+        movil = self.login("vieja-clave")  # sesión abierta en otro dispositivo
+        self.assertEqual(self.usuario_de(movil).email, CORREO)
+
+        self.con_enlace()
+        main.reset_password(main.ResetPasswordRequest(token="token-de-prueba", new_password="nueva-clave-123"), self.db)
+
+        self.no_vale(movil)
+        self.assertEqual(self.usuario_de(self.login("nueva-clave-123")).email, CORREO)
+
+    def test_otras_sesiones_del_mismo_usuario_siguen_validas_si_no_cambia(self):
+        a, b = self.login("vieja-clave"), self.login("vieja-clave")
+        self.assertEqual(self.usuario_de(a).id, self.usuario_de(b).id)
+
+    def test_token_sin_huella_o_con_huella_falsa_no_vale(self):
+        self.no_vale(auth.create_access_token({"sub": CORREO}))  # tokens de antes de esta regla
+        self.no_vale(auth.create_access_token({"sub": CORREO, "pwd": "0" * 16}))
+
+    def test_la_huella_no_revela_el_hash(self):
+        huella = auth.huella_contrasena(self.user.hashed_password)
+        self.assertEqual(len(huella), 16)
+        self.assertNotIn(huella, self.user.hashed_password)
+
+
 class ReglasContrasenaTest(Base):
     """Las mismas reglas en el registro y al restablecer: de 8 caracteres a 72 bytes (límite de bcrypt)."""
 

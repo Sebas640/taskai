@@ -97,7 +97,7 @@ def reiniciar_si_toca(db: Session, user, ahora: datetime, hoy: date) -> bool:
 
 def token_para(user) -> str:
     # "demo": True permite al frontend mostrar el aviso de modo demostración.
-    return auth.create_access_token(data={"sub": user.email, "demo": True}, expires_delta=DURACION_SESION)
+    return auth.token_de_sesion(user, DURACION_SESION, demo=True)
 
 
 def consumir_uso_ia(db: Session, hoy: date) -> bool:

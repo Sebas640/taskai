@@ -192,8 +192,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    access_token = auth.create_access_token(data={"sub": user.email})
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": auth.token_de_sesion(user), "token_type": "bearer"}
 
 
 @app.post("/api/auth/demo", response_model=schemas.Token, tags=["Autenticación"])

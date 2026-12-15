@@ -187,6 +187,13 @@ The JWT lives in `localStorage` and expires after 24 h.
   `/login`. The interceptor then returns `EMPTY` instead of rethrowing, so components never paint
   their own error over the session notice.
 - On `/auth/login` a 401 means a wrong password, so the interceptor leaves it to the form.
+- **Sessions are bound to the current password** without any DB state.
+  - `auth.token_de_sesion(user)` adds a `pwd` claim: `huella_contrasena`, the first 16 hex chars of
+    an HMAC-SHA256 of the user's bcrypt hash keyed with `SECRET_KEY`.
+  - `get_current_user` rejects tokens whose `pwd` does not match the current hash, including old
+    tokens with no claim. Any password change re-salts the hash, so every earlier token on every
+    device gets a 401.
+  - Always mint tokens through `token_de_sesion`; a bare `create_access_token` token is rejected.
 
 **Password reset** runs through GitHub Actions, because **Render's free plan blocks outbound SMTP**
 (ports 25, 465 and 587) while GitHub runners allow it.
@@ -203,8 +210,8 @@ The JWT lives in `localStorage` and expires after 24 h.
    via Gmail. It commits only after a successful send, and never prints the token: Actions logs on
    a public repo are public.
 4. `POST /api/auth/reset-password` matches the hash. The link is single-use, and using it marks
-   every pending request of that user as used.
-   - Existing JWTs are not revoked.
+   every pending request of that user as used. Changing the password also revokes every open
+   session (see below).
    - `/restablecer` strips the token from the URL with `Location.replaceState`.
 
 All `password_resets` timestamps are naive UTC, matching `datetime.utcnow()`. The SQL uses

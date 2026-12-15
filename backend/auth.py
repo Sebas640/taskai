@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import os
 import bcrypt
 from datetime import datetime, timedelta
@@ -38,6 +40,22 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
+
+def huella_contrasena(hashed_password: str) -> str:
+    """Huella corta de la contraseña ACTUAL del usuario, que viaja dentro de cada token de sesión.
+
+    Al cambiar la contraseña cambia su hash bcrypt (sal nueva) y, con él, la huella: todos los tokens
+    emitidos antes dejan de valer en todos los dispositivos, sin guardar sesiones en la base de datos.
+    Es un HMAC con SECRET_KEY: el token es legible por el cliente, y así no expone nada del hash.
+    """
+    return hmac.new(SECRET_KEY.encode(), hashed_password.encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def token_de_sesion(user: database.User, expires_delta: Optional[timedelta] = None, **extra) -> str:
+    """Token de sesión del usuario, ligado a su contraseña actual (ver huella_contrasena)."""
+    return create_access_token(
+        {"sub": user.email, "pwd": huella_contrasena(user.hashed_password), **extra}, expires_delta)
+
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(database.get_db)) -> database.User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -55,5 +73,8 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 
     user = db.query(database.User).filter(database.User.email == token_data.email).first()
     if user is None:
+        raise credentials_exception
+    # Token emitido con otra contraseña (o sin huella, anterior a esta regla): la sesión ya no vale.
+    if not hmac.compare_digest(str(payload.get("pwd", "")), huella_contrasena(user.hashed_password)):
         raise credentials_exception
     return user
