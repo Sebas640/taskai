@@ -12,7 +12,7 @@ TaskAI los convierte en tareas organizadas: título limpio, categoría, priorida
 consejo de productividad generado por IA. Antes de cada fecha límite te llega un **recordatorio por
 correo**, aunque tu ordenador esté apagado.
 
-### 👉 [Pruébalo aquí: taskai-62j.pages.dev](https://taskai-62j.pages.dev)
+### 👉 [Pruébalo aquí: taskai-app.pages.dev](https://taskai-app.pages.dev)
 
 **Sin registrarte:** pulsa **"👀 Probar sin registrarse"** y entrarás a una cuenta de demostración con
 tareas de ejemplo (los cambios se reinician solos). O crea tu cuenta en segundos. El backend está en el plan gratuito de Render:

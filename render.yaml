@@ -32,6 +32,6 @@ services:
       - key: GITHUB_DISPATCH_TOKEN
         sync: false
       # Orígenes permitidos para CORS, separados por comas. Valor actual:
-      # https://taskai-62j.pages.dev,http://localhost:4200
+      # https://taskai-app.pages.dev,https://taskai-62j.pages.dev,http://localhost:4200
       - key: ALLOWED_ORIGINS
         sync: false

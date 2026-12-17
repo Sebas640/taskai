@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <title>TaskAI — Gestor de tareas con IA</title>
   <base href="/">
+  <!-- La web se mudó de taskai-62j.pages.dev a taskai-app.pages.dev. El proyecto antiguo de Pages
+       sigue publicado solo para redirigir los enlaces viejos (correos, marcadores, la app instalada),
+       conservando la ruta y los parámetros, como el token de /restablecer. -->
+  <script>
+    if (location.hostname === 'taskai-62j.pages.dev') {
+      location.replace('https://taskai-app.pages.dev' + location.pathname + location.search + location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Escribe tus tareas como hablas y la IA las organiza: fecha, prioridad, categoría y un consejo de productividad.">
 

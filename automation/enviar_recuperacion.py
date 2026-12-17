@@ -9,7 +9,7 @@ públicos en un repositorio público.
 
 Variables de entorno:
     DATABASE_URL, GMAIL_USER, GMAIL_APP_PASSWORD   (las mismas que los recordatorios)
-    APP_BASE_URL   dirección de la web, p. ej. https://taskai-62j.pages.dev
+    APP_BASE_URL   dirección de la web, p. ej. https://taskai-app.pages.dev
 
 Uso:
     python automation/enviar_recuperacion.py --solicitud 12
