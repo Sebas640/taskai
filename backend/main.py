@@ -35,6 +35,8 @@ app = FastAPI(
 # "or" (y no un valor por defecto de getenv): una variable presente pero vacía también cae al valor local.
 origins = [o.strip().rstrip("/") for o in
            (os.getenv("ALLOWED_ORIGINS") or "http://localhost:4200").split(",") if o.strip()]
+# La app de Android (Capacitor) sirve la web desde el propio móvil con este origen, siempre el mismo.
+origins.append("https://localhost")
 
 app.add_middleware(
     CORSMiddleware,
