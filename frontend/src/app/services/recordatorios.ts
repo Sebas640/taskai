@@ -41,9 +41,13 @@ export class RecordatoriosService {
     });
   }
 
-  /** Al cerrar sesión: los avisos de una cuenta no deben seguir saliendo en el móvil. */
+  /** Al cerrar sesión: ni avisos futuros ni notificaciones a la vista con tareas de esa cuenta. */
   cancelar(): Promise<void> {
-    return this.sincronizar([]);
+    if (!this.activo) return Promise.resolve();
+    return this.enCola(async () => {
+      await this.plugin.cancelAll();
+      await this.plugin.removeAllDeliveredNotifications();
+    });
   }
 
   /** La primera vez que hay algo que avisar, Android 13+ pregunta. Si se rechazó, no se insiste. */

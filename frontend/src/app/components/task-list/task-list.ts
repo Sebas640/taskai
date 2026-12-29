@@ -50,8 +50,9 @@ export class TaskListComponent implements OnInit {
   /** Asignar siempre una lista nueva (sin push/unshift): aquí se reprograman los avisos del móvil. */
   set tasks(tareas: Task[]) {
     this._tasks = tareas;
-    // En la demo no: sus tareas son de ejemplo y compartidas.
-    this.recordatorios.sincronizar(this.esDemo ? [] : tareas);
+    // En la demo no: sus tareas son de ejemplo y compartidas. Sin sesión tampoco: una respuesta que
+    // llega justo después de cerrarla volvería a programar los avisos recién borrados.
+    this.recordatorios.sincronizar(this.esDemo || !this.authService.getToken() ? [] : tareas);
   }
   isLoading: boolean = true;
   errorMessage: string = '';

@@ -40,6 +40,7 @@ describe('RecordatoriosService', () => {
   function crear(permiso: string, respuesta = permiso) {
     const plugin = {
       cancelAll: vi.fn().mockResolvedValue(undefined),
+      removeAllDeliveredNotifications: vi.fn().mockResolvedValue(undefined),
       createChannel: vi.fn().mockResolvedValue(undefined),
       checkPermissions: vi.fn().mockResolvedValue({ display: permiso }),
       requestPermissions: vi.fn().mockResolvedValue({ display: respuesta }),
@@ -75,10 +76,11 @@ describe('RecordatoriosService', () => {
     expect(plugin.schedule).not.toHaveBeenCalled();
   });
 
-  it('al cerrar sesión borra los avisos sin pedir permiso', async () => {
+  it('al cerrar sesión borra los avisos, también los que están a la vista, sin pedir permiso', async () => {
     const { servicio, plugin } = crear('prompt');
     await servicio.cancelar();
     expect(plugin.cancelAll).toHaveBeenCalledOnce();
+    expect(plugin.removeAllDeliveredNotifications).toHaveBeenCalledOnce();
     expect(plugin.requestPermissions).not.toHaveBeenCalled();
   });
 });

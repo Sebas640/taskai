@@ -6,6 +6,7 @@ import { TaskListComponent } from './task-list';
 import { Task } from '../../models/task';
 import { environment } from '../../../environments/environment';
 import { NotificationService } from '../../services/notification';
+import { RecordatoriosService } from '../../services/recordatorios';
 import { SIN_AVISO_LENTO } from '../../interceptors/slow-server.interceptor';
 
 const TAREA: Task = {
@@ -37,6 +38,17 @@ describe('TaskListComponent', () => {
 
   it('pinta las tareas recibidas', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.task-title')?.textContent).toContain('Revisar informe');
+  });
+
+  it('reprograma los avisos del móvil al cambiar la lista, y ninguno si ya no hay sesión', () => {
+    const sincronizar = vi.spyOn(TestBed.inject(RecordatoriosService), 'sincronizar');
+    localStorage.setItem('access_token', 'x');
+    component.addTaskToList({ ...TAREA, id: 8 });
+    expect(sincronizar.mock.lastCall?.[0].map(t => t.id)).toEqual([8, 7]);
+
+    localStorage.removeItem('access_token');
+    component.addTaskToList({ ...TAREA, id: 9 });
+    expect(sincronizar.mock.lastCall?.[0]).toEqual([]);
   });
 
   it('al editar propone "Media" si la prioridad guardada no es válida', () => {

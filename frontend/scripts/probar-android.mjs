@@ -87,7 +87,8 @@ const boton = await hasta('Android pide permiso para notificar', () => {
 });
 captura('2-permiso');
 shell(`input tap ${(boton[0] + boton[2]) / 2} ${(boton[1] + boton[3]) / 2}`);
-const PENDIENTES = `Capacitor.Plugins.LocalNotifications.getPending().then(r => r.notifications.length)`;
+// getAll y no getPending: este último cuenta también las notificaciones ya mostradas que siguen a la vista.
+const PENDIENTES = `Capacitor.Plugins.LocalNotifications.getAll({ state: 'SCHEDULED' }).then(r => r.notifications.length)`;
 await hasta('programa los dos avisos (víspera y mismo día)', async () => (await js(PENDIENTES)) === 2);
 await espera(5500);  // que se vaya el saludo
 captura('3-tareas');
@@ -114,8 +115,10 @@ shell('cmd statusbar collapse');
 shell(`am start -W -n ${APP}/.MainActivity`);
 js = await conectar();
 await hasta('sigue con la sesión abierta', () => js(`location.pathname === '/tasks'`));
+await hasta('queda programado el aviso del mismo día', async () => (await js(PENDIENTES)) === 1);
 await js(`document.querySelector('.btn-logout').click()`);
 await hasta('cerrar sesión lleva al login', () => js(`location.pathname === '/login'`));
-await hasta('cerrar sesión borra los avisos', async () => (await js(PENDIENTES)) === 0);
+await hasta('cerrar sesión borra los avisos futuros', async () => (await js(PENDIENTES)) === 0);
+await hasta('y quita la notificación que estaba a la vista', () => !shell('cmd notification list').includes(APP));
 console.log('TODO CORRECTO');
 process.exit(0);
