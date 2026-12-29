@@ -163,13 +163,13 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ```bash
 cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset test_demo test_recurrencia test_consejo -v   # 87 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 12 tests
-cd frontend && npx ng test --watch=false                                                       # 68 tests (Vitest)
+cd frontend && npx ng test --watch=false                                                       # 70 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 167 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 169 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -197,7 +197,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 167 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 169 tests en cada push, y el backend solo se despliega si pasan
 - [x] App de Android con notificaciones de recordatorio
 
 ## 🙏 Créditos

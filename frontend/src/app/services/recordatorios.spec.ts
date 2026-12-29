@@ -12,8 +12,8 @@ describe('Plan de recordatorios', () => {
   it('avisa a las 8:00 del día anterior y del mismo día', () => {
     const plan = planificarRecordatorios([tarea(3, '2026-12-15')], ahora);
     expect(plan.map(r => [r.id, r.title, r.at])).toEqual([
-      [6, '📅 Mañana', new Date(2026, 11, 14, 8)],
-      [7, '⏰ Hoy', new Date(2026, 11, 15, 8)],
+      [6, '🔔 Para mañana', new Date(2026, 11, 14, 8)],
+      [7, '⏰ Para hoy', new Date(2026, 11, 15, 8)],
     ]);
     expect(plan[0].body).toBe('Tarea 3');
   });

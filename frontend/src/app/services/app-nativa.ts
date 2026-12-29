@@ -3,12 +3,19 @@ import { Injectable, inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { AuthService } from './auth';
 
 /** ¿Se está ejecutando dentro de la app de Android (Capacitor) y no en un navegador? */
 export const esAppNativa = () => Capacitor.isNativePlatform();
 
-/** La portada presenta el producto a quien llega a la web: en la app se va directo a las tareas. */
-export const portadaGuard: CanActivateFn = () => esAppNativa() ? inject(Router).createUrlTree(['/tasks']) : true;
+/**
+ * La portada presenta el producto a quien llega a la web: en la app se va directo a las tareas o al login.
+ * No basta con mandar siempre a /tasks y que su guard decida: al cerrar sesión ya se está en /tasks, y
+ * Angular ignora una redirección a la misma URL.
+ */
+export const portadaGuard: CanActivateFn = () => esAppNativa()
+  ? inject(Router).createUrlTree([inject(AuthService).isAuthenticated() ? '/tasks' : '/login'])
+  : true;
 
 /** Pantallas desde las que "atrás" sale de la app: volver de las tareas al login no tendría sentido. */
 const PANTALLAS_RAIZ = ['/tasks', '/login'];

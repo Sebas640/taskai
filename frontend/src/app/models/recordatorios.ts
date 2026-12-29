@@ -26,8 +26,8 @@ export function planificarRecordatorios(tareas: Task[], ahora: Date = new Date()
     // Año, mes y día por separado: new Date("AAAA-MM-DD") sería medianoche UTC (el día antes en Bogotá).
     const [anio, mes, dia] = [Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])];
     plan.push(
-      { id: tarea.id * 2, title: '📅 Mañana', body: tarea.title, at: new Date(anio, mes, dia - 1, HORA_AVISO) },
-      { id: tarea.id * 2 + 1, title: '⏰ Hoy', body: tarea.title, at: new Date(anio, mes, dia, HORA_AVISO) },
+      { id: tarea.id * 2, title: '🔔 Para mañana', body: tarea.title, at: new Date(anio, mes, dia - 1, HORA_AVISO) },
+      { id: tarea.id * 2 + 1, title: '⏰ Para hoy', body: tarea.title, at: new Date(anio, mes, dia, HORA_AVISO) },
     );
   }
   return plan
