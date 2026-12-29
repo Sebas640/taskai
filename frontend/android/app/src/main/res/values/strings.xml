@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TaskAI</string>
+    <string name="title_activity_main">TaskAI</string>
+    <string name="package_name">io.github.sebas640.taskai</string>
+    <string name="custom_url_scheme">io.github.sebas640.taskai</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Silueta para los iconos temáticos de Android 13+. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.14" android:scaleY="0.14" android:translateX="18.16" android:translateY="18.16">
+        <path android:pathData="M176,96 H336 A80,80 0 0 1 416,176 V336 A80,80 0 0 1 336,416 H176 A80,80 0 0 1 96,336 V176 A80,80 0 0 1 176,96 z" android:strokeColor="#FFFFFF" android:strokeWidth="28" />
+        <path android:pathData="M176,262 l56,56 l112,-124" android:strokeColor="#FFFFFF" android:strokeWidth="40"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

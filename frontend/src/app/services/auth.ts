@@ -5,6 +5,7 @@ import { Observable, tap } from 'rxjs';
 import { UserRegister, AuthResponse } from '../models/auth';
 import { environment } from '../../environments/environment';
 import { NotificationService } from './notification';
+import { RecordatoriosService } from './recordatorios';
 
 const TOKEN_KEY = 'access_token';
 // Se da la sesión por caducada un poco antes de su hora real, para no lanzar peticiones que fallarían.
@@ -37,6 +38,7 @@ export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
   private notify = inject(NotificationService);
+  private recordatorios = inject(RecordatoriosService);
   private apiUrl = environment.apiUrl;
 
   register(userData: UserRegister): Observable<any> {
@@ -88,6 +90,7 @@ export class AuthService {
   // Elimina el token de sesión y redirige inmediatamente a la Landing Page
   logout(destino = '/'): void {
     localStorage.removeItem(TOKEN_KEY);
+    this.recordatorios.cancelar();
     this.router.navigate([destino]);
   }
 

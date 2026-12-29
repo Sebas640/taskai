@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, DestroyRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TaskService } from '../../services/task';
@@ -11,6 +11,8 @@ import { TaskFiltersComponent } from '../task-filters/task-filters';
 import { FechaLegiblePipe } from '../../pipes/fecha-legible.pipe';
 import { InstalarComponent } from '../shared/instalar/instalar';
 import { AuthService } from '../../services/auth';
+import { AppNativaService } from '../../services/app-nativa';
+import { RecordatoriosService } from '../../services/recordatorios';
 import { FILTROS_INICIALES, TaskFilters, aplicarFiltros } from '../../models/task-filters';
 
 /** Valores editables de una tarjeta mientras está en modo edición. due_date '' = sin fecha. */
@@ -37,8 +39,20 @@ export class TaskListComponent implements OnInit {
   private taskService = inject(TaskService);
   private notify = inject(NotificationService);
   private cdr = inject(ChangeDetectorRef);
+  private recordatorios = inject(RecordatoriosService);
+  private appNativa = inject(AppNativaService);
+  private destroyRef = inject(DestroyRef);
 
-  tasks: Task[] = [];
+  private _tasks: Task[] = [];
+  get tasks(): Task[] {
+    return this._tasks;
+  }
+  /** Asignar siempre una lista nueva (sin push/unshift): aquí se reprograman los avisos del móvil. */
+  set tasks(tareas: Task[]) {
+    this._tasks = tareas;
+    // En la demo no: sus tareas son de ejemplo y compartidas.
+    this.recordatorios.sincronizar(this.esDemo ? [] : tareas);
+  }
   isLoading: boolean = true;
   errorMessage: string = '';
 
@@ -76,6 +90,20 @@ export class TaskListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadTasks();
+    // App de Android: al volver a ella, trae lo que haya cambiado desde la web sin molestar en pantalla.
+    this.destroyRef.onDestroy(this.appNativa.alReanudar(() => this.refrescar()));
+  }
+
+  private refrescar(): void {
+    if (this.isLoading || this.editingId !== null) return;
+    this.taskService.getTasks().subscribe({
+      next: (data) => {
+        this.tasks = data;
+        this.errorMessage = '';
+        this.cdr.markForCheck();
+      },
+      error: () => {},  // sin conexión se queda la lista que ya había
+    });
   }
 
   /** Sesión de la cuenta de demostración: se muestra un aviso y la invitación a registrarse. */
@@ -110,7 +138,7 @@ export class TaskListComponent implements OnInit {
 
   // Método público para agregar la nueva tarea creada sin recargar la página
   addTaskToList(newTask: Task): void {
-    this.tasks.unshift(newTask); // La agrega al principio de la lista
+    this.tasks = [newTask, ...this.tasks]; // La agrega al principio de la lista
     this.cdr.markForCheck();
   }
 

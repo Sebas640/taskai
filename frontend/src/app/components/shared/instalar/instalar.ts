@@ -10,7 +10,9 @@ import { NotificationService } from '../../../services/notification';
   selector: 'app-instalar',
   standalone: true,
   template: `
-    @if (app.ofrecerApk()) {
+    @if (app.hayActualizacion()) {
+      <a class="btn-instalar" [href]="urlApk">📲 Actualizar app</a>
+    } @else if (app.ofrecerApk()) {
       <a class="btn-instalar" [href]="urlApk" (click)="explicarApk()">📲 Descargar app</a>
     } @else if (app.instalable()) {
       <button type="button" class="btn-instalar" (click)="app.instalar()">📲 Instalar app</button>

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { esAppNativa } from '../../services/app-nativa';
 import { NotificationService } from '../../services/notification';
 import { LONGITUD_MINIMA_CONTRASENA, validarContrasena } from '../../models/auth';
 
@@ -19,6 +20,7 @@ export class RegisterComponent {
   password = '';
   errorMessage = '';
   isLoading = false;
+  readonly esApp = esAppNativa();  // en la app no hay portada a la que volver
   readonly minimo = LONGITUD_MINIMA_CONTRASENA;
 
   private authService = inject(AuthService);
