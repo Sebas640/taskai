@@ -39,8 +39,11 @@ export class LoginComponent {
         this.notify.success('👋 ¡Bienvenido de nuevo!');
         this.router.navigate(['/tasks']);
       },
-      error: () => {
-        this.errorMessage = 'Credenciales incorrectas o usuario no registrado.';
+      error: (err) => {
+        // Solo un 401 significa "contraseña equivocada": sin conexión o con el servidor caído, no lo es.
+        this.errorMessage = err?.status === 401
+          ? 'Credenciales incorrectas o usuario no registrado.'
+          : 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
         this.isLoading = false;
         this.cdr.markForCheck();
       }

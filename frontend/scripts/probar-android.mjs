@@ -54,6 +54,7 @@ const json = { 'Content-Type': 'application/json' };
 
 // --- Datos: el móvil marca las 7:00 y hay una tarea para mañana, así que el aviso toca a las 8:00 ---
 adb('root'); adb('wait-for-device');
+adb('reverse', 'tcp:8000', 'tcp:8000');  // después de root: reiniciar adbd borra los túneles
 shell('settings put global auto_time 0');
 const hoy = new Date().toISOString().slice(0, 10);
 const ponerHora = (hhmm) => shell(`date -u ${hoy.slice(5, 7)}${hoy.slice(8, 10)}${hhmm}${hoy.slice(0, 4)}.00 && am broadcast -a android.intent.action.TIME_SET > /dev/null`);

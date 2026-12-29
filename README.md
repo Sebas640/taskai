@@ -43,7 +43,8 @@ instalación cuando el móvil lo pida. En Chrome/Edge de escritorio, pulsa **"In
 - **Cuentas de usuario** con registro, inicio de sesión (JWT) y tareas privadas por usuario; si la
   sesión caduca, la web avisa y lleva de vuelta al inicio de sesión.
 - **Recuperación de contraseña** por correo, con un enlace de un solo uso que caduca en 30 minutos; al cambiarla se cierran las sesiones abiertas en todos los dispositivos.
-- **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio, e **instalable como app**: APK para Android (Trusted Web Activity) y PWA en escritorio e iPhone, con icono propio, pantalla completa y arranque sin conexión.
+- **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio, e **instalable como app**: PWA en escritorio e iPhone, con icono propio, pantalla completa y arranque sin conexión.
+- **App de Android** (Capacitor) con **notificaciones de recordatorio** a las 8:00 del día anterior y del mismo día de cada tarea, aunque la app esté cerrada o sin conexión.
 
 ## 📸 Capturas
 
@@ -126,6 +127,7 @@ así que "hoy" se calcula siempre con la hora de Bogotá.
 | Capa | Tecnologías |
 |---|---|
 | Frontend | Angular 21 (standalone, *zoneless*, signals), SCSS con tokens de diseño, Web Audio API |
+| App de Android | Capacitor 9, notificaciones locales; APK compilado y probado en un emulador con GitHub Actions |
 | Backend | Python, FastAPI, SQLAlchemy 2, Pydantic, JWT (python-jose), bcrypt |
 | IA | Google Gemini (`google-genai`) con salida JSON estructurada por esquema |
 | Datos | PostgreSQL 18 en [Neon](https://neon.com) |
@@ -161,13 +163,13 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ```bash
 cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset test_demo test_recurrencia test_consejo -v   # 87 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 12 tests
-cd frontend && npx ng test --watch=false                                                       # 57 tests (Vitest)
+cd frontend && npx ng test --watch=false                                                       # 68 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 156 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 167 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -178,9 +180,10 @@ los 156 tests y la compilación de producción, y **Render solo despliega el bac
 │   ├── auth.py · database.py · schemas.py
 │   └── migrations/          SQL manual para bases ya existentes
 ├── frontend/                Aplicación Angular 21
-│   └── src/app/             Componentes, servicios (auth, tareas, notificaciones, sonido)
+│   ├── src/app/             Componentes, servicios (auth, tareas, notificaciones, sonido)
+│   └── android/             App de Android (Capacitor)
 ├── automation/              Recordatorios por correo (script, consulta SQL, plantilla, tests)
-├── .github/workflows/       Flujo programado de recordatorios
+├── .github/workflows/       Tests, recordatorios, recuperación de contraseña y APK de Android
 └── docs/capturas/           Imágenes de este README
 ```
 
@@ -194,7 +197,8 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 156 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 167 tests en cada push, y el backend solo se despliega si pasan
+- [x] App de Android con notificaciones de recordatorio
 
 ## 🙏 Créditos
 

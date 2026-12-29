@@ -105,7 +105,6 @@ jobs:
           profile: pixel_6
           working-directory: frontend
           script: |
-            adb reverse tcp:8000 tcp:8000
             adb install "$RUNNER_TEMP/pruebas.apk"
             node scripts/probar-android.mjs "$RUNNER_TEMP/capturas" || (adb logcat -d > "$RUNNER_TEMP/capturas/logcat.txt"; cat "$RUNNER_TEMP/backend.log"; exit 1)
 

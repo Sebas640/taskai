@@ -309,21 +309,40 @@ v12. Bump both together.
   that build on the same origin afterwards, including during `npm start`. Unregister it after
   testing (DevTools → Application, or `navigator.serviceWorker.getRegistrations()`).
 
-### Android APK
+### Android app (Capacitor)
 
-The APK is a Trusted Web Activity: a shell that opens `https://taskai-app.pages.dev/tasks` full
-screen in Chrome. Web deploys reach it with no rebuild; only name, icon, colors, package or host
-changes need a new APK.
-- Package `io.github.sebas640.taskai`. It and the signing key are permanent: an update signed with
-  another key will not install over the old one.
-- `public/.well-known/assetlinks.json` holds the SHA-256 of the signing certificate. If it does not
-  match the APK, the app shows a browser address bar.
-- PWABuilder generated it ("Google Play" package) and delivers it **unsigned**. The user signs it on
-  their PC with `Documents/TaskAI-android/firmar.ps1`, typing the password. The keystore stays there,
-  never in the repo (`.gitignore` blocks `*.keystore`, `*.apk` and `*.aab`).
-- It is published as the `TaskAI.apk` asset of a GitHub release. `URL_APK` uses
-  `releases/latest/download/`, so **every new release must include `TaskAI.apk`**, or the button 404s.
-- For a new version, raise the version code, sign with the same key and create a new release.
+`frontend/android/` is a Capacitor 9 project that bundles the built web app and runs it in its own
+WebView. The first APK (1.0.0, PWABuilder) was a Trusted Web Activity that opened Chrome; 2.0.0
+replaced it under the same package and key. Config is in `capacitor.config.ts`.
+- **Web deploys do not reach the app.** Shipping a change means a new APK. `buscarActualizacion()` in
+  `app-instalable.ts` compares the latest GitHub release tag with the installed `versionName` and
+  shows "📲 Actualizar app".
+- `esAppNativa()` in `services/app-nativa.ts` is the switch for app-only behavior: no service
+  worker, the landing redirects to `/tasks`, and the back button leaves the app from `/tasks` and
+  `/login`.
+- The app calls the API from origin `https://localhost`, which `main.py` always allows.
+- **Reminders** (`services/recordatorios.ts`): local notifications at 8:00 device time, the day before
+  and the same day, for pending tasks. `planificarRecordatorios()` is the pure logic.
+  - The `tasks` setter in `task-list` reschedules everything, so always assign a new list and never
+    mutate it. The list also refreshes when the app returns to the foreground.
+  - Changes made on the web reach the phone only when the app is opened.
+  - Keep `isExactNotification: false`. The plugin's default opens Android's "Alarms & reminders"
+    settings screen.
+  - The demo schedules nothing, and logout cancels everything.
+- Icons and splash are vector drawables (minSdk 26 needs no PNGs), drawn from `public/icons/icon.svg`.
+- Package `io.github.sebas640.taskai` and the signing key are permanent: an APK signed with another
+  key will not install over the old one.
+- **Release steps:**
+  1. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+  2. Run the `android.yml` workflow by hand (`gh workflow run android.yml`). It builds the unsigned
+     APK as the `TaskAI-unsigned` artifact and tests the app in an emulator against a local backend
+     (`scripts/probar-android.mjs`: login, permission, a real notification, logout), with screenshots
+     in the `capturas` artifact.
+  3. The user signs on their PC with `Documents/TaskAI-android/firmar.ps1`, typing the password. The
+     keystore never enters the repo or GitHub.
+  4. Create a release tagged `app-vX.Y.Z` with `TaskAI.apk` attached. `URL_APK` uses
+     `releases/latest/download/`, so **every release must include `TaskAI.apk`**, or the button 404s.
+- `public/.well-known/assetlinks.json` is only needed by phones that still have the 1.0.0 APK.
 
 ### Zoneless change detection
 
