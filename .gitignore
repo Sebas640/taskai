@@ -2,6 +2,13 @@
 .env
 *.env
 !.env.example
+# Llave de firma del APK de Android y sus contraseñas (PWABuilder): si se pierde o se filtra, no hay
+# forma de publicar actualizaciones de la app con la misma identidad.
+*.keystore
+*.jks
+signing-key-info.txt
+*.apk
+*.aab
 
 # --- Python ---
 .venv/

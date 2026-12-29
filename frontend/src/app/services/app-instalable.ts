@@ -9,9 +9,13 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+/** APK de Android (adjunto del último release de GitHub): esta dirección siempre da el más reciente. */
+export const URL_APK = 'https://github.com/Sebas640/taskai/releases/latest/download/TaskAI.apk';
+
 /**
- * TaskAI como app instalable (PWA):
- * - Botón "Instalar app": el navegador avisa (beforeinstallprompt) cuando se puede instalar; se guarda
+ * TaskAI como app instalable:
+ * - Android: el botón descarga el APK, que abre esta misma web a pantalla completa.
+ * - Ordenador (PWA), botón "Instalar app": el navegador avisa (beforeinstallprompt) cuando se puede instalar; se guarda
  *   el evento y el botón aparece. En iPhone no existe ese evento: allí se explica el paso a mano.
  * - Actualizaciones: el service worker guarda la versión en el dispositivo. Cuando hay una nueva ya
  *   descargada, se activa en la siguiente navegación (recarga completa), sin interrumpir lo que el
@@ -25,6 +29,8 @@ export class AppInstalableService {
   private eventoInstalacion: BeforeInstallPromptEvent | null = null;
   private versionNuevaLista = false;
 
+  /** Android y fuera de la app: ofrecer el APK. Tiene prioridad sobre la instalación como PWA. */
+  readonly ofrecerApk = signal(false);
   /** Se puede mostrar el botón "Instalar app". */
   readonly instalable = signal(false);
   /** iPhone/iPad en Safari y sin instalar: mostrar la ayuda "Compartir → Añadir a pantalla de inicio". */
@@ -44,6 +50,7 @@ export class AppInstalableService {
       this.instalable.set(false);
     });
     this.mostrarAyudaIOS.set(esIOS(navigator.userAgent) && !yaInstalada());
+    this.ofrecerApk.set(esAndroid(navigator.userAgent) && !yaInstalada());
 
     const sw = this.swUpdate;
     if (sw?.isEnabled) {
@@ -71,6 +78,10 @@ export class AppInstalableService {
     this.eventoInstalacion = null;
     this.instalable.set(false);
   }
+}
+
+export function esAndroid(userAgent: string): boolean {
+  return /android/i.test(userAgent);
 }
 
 export function esIOS(userAgent: string): boolean {

@@ -300,14 +300,30 @@ v12. Bump both together.
 - `public/_headers` (Cloudflare Pages) sends `no-cache` on `ngsw-worker.js`, `ngsw.json`,
   `index.html` and the manifest, so new deploys reach installed apps.
 - `services/app-instalable.ts` handles two things.
-  - Install: it captures `beforeinstallprompt` (Chrome, Edge, Android) for the "📲 Instalar app"
-    button in `components/shared/instalar`, shown on the landing and the panel header. iOS has no
-    such event, so iPhone/iPad Safari gets a text hint ("Compartir → Añadir a pantalla de inicio").
+  - Install: `components/shared/instalar` is shown on the landing and the panel header. On Android
+    it is a "📲 Descargar app" link to the APK (`URL_APK`, see below). On desktop Chrome/Edge it
+    captures `beforeinstallprompt` for the "📲 Instalar app" button. iOS has no such event, so iPhone/iPad Safari gets a text hint ("Compartir → Añadir a pantalla de inicio").
   - Updates: on `VERSION_READY` it does a full `location.assign` on the next router navigation, and
     reloads on `unrecoverable`. `SwUpdate` is injected optionally, so tests need no provider.
 - **Trap:** a prod build served on `localhost:4200` registers a service worker that keeps serving
   that build on the same origin afterwards, including during `npm start`. Unregister it after
   testing (DevTools → Application, or `navigator.serviceWorker.getRegistrations()`).
+
+### Android APK
+
+The APK is a Trusted Web Activity: a shell that opens `https://taskai-app.pages.dev/tasks` full
+screen in Chrome. Web deploys reach it with no rebuild; only name, icon, colors, package or host
+changes need a new APK.
+- Package `io.github.sebas640.taskai`. It and the signing key are permanent: an update signed with
+  another key will not install over the old one.
+- `public/.well-known/assetlinks.json` holds the SHA-256 of the signing certificate. If it does not
+  match the APK, the app shows a browser address bar.
+- PWABuilder generated it ("Google Play" package) and delivers it **unsigned**. The user signs it on
+  their PC with `Documents/TaskAI-android/firmar.ps1`, typing the password. The keystore stays there,
+  never in the repo (`.gitignore` blocks `*.keystore`, `*.apk` and `*.aab`).
+- It is published as the `TaskAI.apk` asset of a GitHub release. `URL_APK` uses
+  `releases/latest/download/`, so **every new release must include `TaskAI.apk`**, or the button 404s.
+- For a new version, raise the version code, sign with the same key and create a new release.
 
 ### Zoneless change detection
 

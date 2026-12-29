@@ -33,7 +33,7 @@
       </button>
     </div>
 
-    @if (instalable.instalable() || instalable.mostrarAyudaIOS()) {
+    @if (instalable.ofrecerApk() || instalable.instalable() || instalable.mostrarAyudaIOS()) {
       <div class="instalar-app">
         <app-instalar></app-instalar>
       </div>

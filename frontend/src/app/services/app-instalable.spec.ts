@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationStart, Router, provideRouter } from '@angular/router';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
 import { Subject } from 'rxjs';
-import { AppInstalableService, esIOS } from './app-instalable';
+import { InstalarComponent } from '../components/shared/instalar/instalar';
+import { AppInstalableService, URL_APK, esIOS } from './app-instalable';
 
 /** Evento beforeinstallprompt simulado: registra si se pidió el diálogo. */
 function eventoInstalacion(respuesta: 'accepted' | 'dismissed') {
@@ -36,6 +37,31 @@ describe('App instalable', () => {
     window.dispatchEvent(eventoInstalacion('accepted'));
     window.dispatchEvent(new Event('appinstalled'));
     expect(app.instalable()).toBe(false);
+  });
+
+  it('en Android ofrece el APK, aunque el navegador también permita instalar la web', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15) Chrome Mobile');
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(AppInstalableService).iniciar();
+    window.dispatchEvent(eventoInstalacion('accepted'));
+
+    const vista = TestBed.createComponent(InstalarComponent);
+    vista.detectChanges();
+    const el: HTMLElement = vista.nativeElement;
+    expect(el.querySelector('a')?.getAttribute('href')).toBe(URL_APK);
+    expect(el.querySelector('button')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('dentro de la app de Android (pantalla completa) no ofrece descargarla otra vez', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15) Chrome Mobile');
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const app = TestBed.inject(AppInstalableService);
+    app.iniciar();
+    expect(app.ofrecerApk()).toBe(false);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('detecta iPhone y iPad (donde se explica el paso a mano)', () => {

@@ -4,6 +4,7 @@
   "description": "Escribe tus tareas como hablas y la IA las organiza: fecha, prioridad, categoría y un consejo.",
   "lang": "es",
   "dir": "ltr",
+  "id": "/tasks",
   "start_url": "/tasks",
   "scope": "/",
   "display": "standalone",

@@ -19,8 +19,9 @@ tareas de ejemplo (los cambios se reinician solos). O crea tu cuenta en segundos
 de 7:00 a 23:00 (hora de Colombia) responde al instante; fuera de ese horario, la primera petición
 puede tardar alrededor de un minuto mientras el servidor despierta (la web te avisa).
 
-**📲 Instálala como app:** en Android o en Chrome/Edge de escritorio, pulsa **"Instalar app"** en la
-portada. En iPhone, abre la web en Safari y elige **Compartir → "Añadir a pantalla de inicio"**.
+**📲 Instálala como app:** en **Android**, pulsa **"Descargar app"** en la portada
+([APK directo](https://github.com/Sebas640/taskai/releases/latest/download/TaskAI.apk)) y permite la
+instalación cuando el móvil lo pida. En Chrome/Edge de escritorio, pulsa **"Instalar app"**. En iPhone, abre la web en Safari y elige **Compartir → "Añadir a pantalla de inicio"**.
 
 ![Página de inicio de TaskAI](docs/capturas/landing.jpg)
 
@@ -42,7 +43,7 @@ portada. En iPhone, abre la web en Safari y elige **Compartir → "Añadir a pan
 - **Cuentas de usuario** con registro, inicio de sesión (JWT) y tareas privadas por usuario; si la
   sesión caduca, la web avisa y lleva de vuelta al inicio de sesión.
 - **Recuperación de contraseña** por correo, con un enlace de un solo uso que caduca en 30 minutos; al cambiarla se cierran las sesiones abiertas en todos los dispositivos.
-- **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio, e **instalable como app** (PWA): icono propio, pantalla completa y arranque sin conexión.
+- **Interfaz oscura y responsive**, desde móviles de 320 px hasta escritorio, e **instalable como app**: APK para Android (Trusted Web Activity) y PWA en escritorio e iPhone, con icono propio, pantalla completa y arranque sin conexión.
 
 ## 📸 Capturas
 
@@ -160,13 +161,13 @@ Las tablas se crean solas al arrancar el backend. La documentación interactiva 
 ```bash
 cd backend && ../.venv/Scripts/python -m unittest test_date_resolver test_gemini_fallback test_database_url test_task_update test_password_reset test_demo test_recurrencia test_consejo -v   # 87 tests
 .venv/Scripts/python -m unittest discover -s automation -v                                     # 12 tests
-cd frontend && npx ng test --watch=false                                                       # 55 tests (Vitest)
+cd frontend && npx ng test --watch=false                                                       # 57 tests (Vitest)
 ```
 
 Ningún test usa red ni datos reales: las respuestas de Gemini y la base de datos se simulan, así que
 no consumen cuota. Los del backend solo necesitan que existan las variables de `backend/.env` (en CI
 se usan valores ficticios). En cada `git push`, el flujo [`ci.yml`](.github/workflows/ci.yml) ejecuta
-los 154 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
+los 156 tests y la compilación de producción, y **Render solo despliega el backend si todo pasa**.
 
 ## 📁 Estructura
 
@@ -193,7 +194,7 @@ Proyecto personal de portafolio, en desarrollo activo.
 - [x] Aplicación publicada (Cloudflare Pages + Render)
 - [x] Editar tareas desde la interfaz
 - [x] Gestión de sesión caducada en el frontend
-- [x] Integración continua: los 154 tests en cada push, y el backend solo se despliega si pasan
+- [x] Integración continua: los 156 tests en cada push, y el backend solo se despliega si pasan
 
 ## 🙏 Créditos
 

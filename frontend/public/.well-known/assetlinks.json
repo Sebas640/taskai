@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.sebas640.taskai",
+      "sha256_cert_fingerprints": [
+        "1E:DC:80:FE:E3:F7:E4:E7:65:69:F3:05:2F:DF:26:17:64:E3:55:B8:0C:A0:29:B8:C8:CC:9F:3B:41:D6:35:80"
+      ]
+    }
+  }
+]
